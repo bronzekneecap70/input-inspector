@@ -40,11 +40,11 @@ public static class OhmsQuotes
 
     private static readonly Dictionary<string, string> TabLines = new()
     {
-        ["Overview"] = "Case file is open. Pick suspect.",
-        ["Mouse"] = "Click everything. Then move in circles. I watch.",
-        ["Keyboard"] = "Press every key. One by one. Is interrogation.",
-        ["Controller"] = "Press buttons, move sticks. Controller will talk.",
-        ["Webcam"] = "Camera hides? Is case of missing picture.",
+        ["Overview"] = "Four suspects. Where we start, da?",
+        ["Mouse"] = "Mouse is quiet type. Quiet types hide most.",
+        ["Keyboard"] = "Hundred and four witnesses. Nobody leaves early.",
+        ["Controller"] = "Sticks that move alone? Is ghost story. I do not believe ghosts.",
+        ["Webcam"] = "Camera watches everyone. Today I watch camera.",
     };
 
     /// <summary>The line Ohms says when a tab opens.</summary>

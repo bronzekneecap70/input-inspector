@@ -96,10 +96,11 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
     private Border ButtonLight(string name)
     {
         var count = Ui.Muted("0 clicks", 12);
-        var tag = new ContentControl { Content = Ui.Tag(Verdict.NotTested), Margin = new Thickness(0, 6, 0, 0) };
+        // The result tag shows only after the first click, so five "not tested" tags do not repeat the same news.
+        var tag = new ContentControl { Margin = new Thickness(0, 6, 0, 0), Visibility = Visibility.Collapsed };
         var box = new Border
         {
-            Width = 100, CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Padding = new Thickness(10, 8, 10, 10),
+            MinWidth = 120, CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Padding = new Thickness(10, 8, 10, 10),
             Margin = new Thickness(0, 0, 8, 8), Child = Ui.Stack(Ui.Text(name, 15), count, tag),
         };
         box.SetResourceReference(Border.BackgroundProperty, "CardBrush");
@@ -149,6 +150,7 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
         var bad = _clicks.BadPresses(name);
         count.Text = (presses == 1 ? "1 click" : $"{presses} clicks") + (bad > 0 ? $", {bad} double" : "");
         tag.Content = Ui.Tag(_clicks.VerdictFor(name));
+        tag.Visibility = Visibility.Visible;
         Publish();
     }
 
@@ -160,7 +162,8 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
         foreach (var name in _buttons.Keys)
         {
             _buttons[name].Count.Text = "0 clicks";
-            _buttons[name].Tag.Content = Ui.Tag(Verdict.NotTested);
+            _buttons[name].Tag.Content = null;
+            _buttons[name].Tag.Visibility = Visibility.Collapsed;
         }
         Publish();
     }

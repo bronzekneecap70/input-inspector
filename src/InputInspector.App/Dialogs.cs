@@ -58,8 +58,8 @@ public sealed class AboutDialog : Dialog
     {
         Body.Children.Add(Ui.Text($"Version {AppData.Version}", 15).WithMargin(0, 0, 0, 10));
         Body.Children.Add(Ui.Text("Input Inspector checks your mouse, keyboard, controller and webcam. It reads and tests only: it changes no " +
-                                  "settings, installs nothing and needs no admin rights. It connects to the internet only when you send a " +
-                                  "bug report or a feature request, and you see the full text first.", 14).WithMargin(0, 0, 0, 10));
+                                  "settings, installs nothing and needs no admin rights. It connects to the internet only when you click Send " +
+                                  "on a bug report or feature request (you see the full text first) or click Check for Updates.", 14).WithMargin(0, 0, 0, 10));
         Body.Children.Add(Ui.WithInfo(Ui.Muted("Fonts: Special Elite (Apache License 2.0) and VT323 (SIL Open Font License 1.1)."),
             "Both fonts come from Google Fonts. The license texts are built into the program."));
         AddButton("Show Font Licenses", ShowLicenses);
@@ -165,7 +165,7 @@ public sealed class UpdateDialog : Dialog
             _text.Text = $"Version {_release.Version} is ready. You have {AppData.Version}. The update takes about a minute; " +
                          "Input Inspector restarts by itself.";
             AddButton("Later", Close).IsCancel = true;
-            AddButton("Update Now", () => _ = InstallAsync(), primary: true).IsDefault = true;
+            AddButton("Update Now", ConfirmInstall, primary: true).IsDefault = true;
         }
         catch (UpdateException ex)
         {
@@ -174,6 +174,19 @@ public sealed class UpdateDialog : Dialog
             AddButton("Open Download Page", ProgramUpdate.OpenReleasesPage);
             AddButton("OK", Close, primary: true);
         }
+    }
+
+    /// <summary>
+    /// The update replaces the program file, and the program cannot put the old file back. So after "Update Now"
+    /// a last step says this plainly before anything happens (owner rule: explain a change that cannot be undone).
+    /// </summary>
+    private void ConfirmInstall()
+    {
+        Actions.Children.Clear();
+        _text.Text = "This cannot be undone from inside Input Inspector: the new version replaces this one. " +
+                     "If you want the old version back later, you can download it again from the download page.";
+        AddButton("Cancel", Close).IsCancel = true;
+        AddButton("Update", () => _ = InstallAsync(), primary: true).IsDefault = true;
     }
 
     private async Task InstallAsync()

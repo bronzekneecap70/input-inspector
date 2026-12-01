@@ -14,7 +14,7 @@ public sealed class OverviewPage(IPageHost host) : CheckPage(host)
     public override string Glyph => "";
     protected override string Line => "Pick a device to test.";
     protected override string Details =>
-        "Input Inspector reads and tests only. It changes no settings, installs nothing and sends nothing.\n\n" +
+        "Input Inspector reads and tests only. It changes no settings on your PC and installs nothing.\n\n" +
         "Each test shows a result: CLEAN (no problem found), SUSPECT (a problem showed up once or twice) or GUILTY " +
         "(the problem happens again and again).";
 
