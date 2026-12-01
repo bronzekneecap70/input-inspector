@@ -280,4 +280,40 @@ static class Tests
         var (path, _) = Reports.Message("report", "Title", "Some text here", "0.1.0");
         Check(path == "/app/input-inspector/report", path);
     }
+
+    // ---------- Updates ----------
+
+    public static void VersionsCompare()
+    {
+        Check(Updates.IsNewer("v1.0.0", "0.9.3"), "1.0.0 > 0.9.3");
+        Check(Updates.IsNewer("1.0.1", "1.0.0"), "1.0.1 > 1.0.0");
+        Check(!Updates.IsNewer("1.0.0", "1.0.0"), "same is not newer");
+        Check(!Updates.IsNewer("0.9", "1.0.0"), "older");
+        Check(!Updates.IsNewer("garbage", "1.0.0"), "garbage");
+        Check(Updates.IsNewer("1.1.0-beta", "1.0.0"), "suffix ignored");
+    }
+
+    public static void ReleaseJsonIsRead()
+    {
+        var json = """
+        {"tag_name":"v1.0.0","html_url":"https://example.test/r","assets":[
+          {"name":"InputInspector.exe","size":123,"browser_download_url":"https://example.test/InputInspector.exe",
+           "digest":"sha256:ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef0123456789"},
+          {"name":"InputInspector.exe.sha256","browser_download_url":"https://example.test/x.sha256"}]}
+        """;
+        var r = Updates.FromGitHubJson(json);
+        Check(r.Version == "1.0.0" && r.Size == 123 && r.DownloadUrl.EndsWith("InputInspector.exe"), "fields");
+        Check(r.Sha256 == "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789", "digest lower case");
+        Check(r.ShaFileUrl == "https://example.test/x.sha256", "sha file");
+        var threw = false;
+        try { Updates.FromGitHubJson("""{"tag_name":"v1","assets":[]}"""); } catch (InvalidDataException) { threw = true; }
+        Check(threw, "no exe = damaged");
+    }
+
+    public static void ShaFileIsRead()
+    {
+        var hash = new string('a', 64);
+        Check(Updates.ShaFromText(hash + "  InputInspector.exe\n") == hash, "hash + name");
+        Check(Updates.ShaFromText("nope") is null, "garbage");
+    }
 }

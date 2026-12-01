@@ -135,3 +135,65 @@ public sealed class ReportDialog : Dialog
         }
     }
 }
+
+/// <summary>Check for Updates: asks GitHub once, shows the answer, and updates only after "Update Now".</summary>
+public sealed class UpdateDialog : Dialog
+{
+    private readonly TextBlock _text = Ui.Text("Looking for a newer version...", 14);
+    private readonly ProgressBar _progress = new() { Height = 6, Maximum = 1, Margin = new Thickness(0, 12, 0, 0), Visibility = Visibility.Collapsed };
+    private ReleaseInfo? _release;
+
+    public UpdateDialog(Window owner) : base(owner, "Check for Updates", 480)
+    {
+        Body.Children.Add(_text);
+        Body.Children.Add(_progress);
+        Loaded += async (_, _) => await CheckAsync();
+    }
+
+    private async Task CheckAsync()
+    {
+        try
+        {
+            _release = await ProgramUpdate.CheckAsync();
+            Actions.Children.Clear();
+            if (_release is null || !Updates.IsNewer(_release.Version, AppData.Version))
+            {
+                _text.Text = $"You have the newest version ({AppData.Version}).";
+                AddButton("OK", Close, primary: true).IsDefault = true;
+                return;
+            }
+            _text.Text = $"Version {_release.Version} is ready. You have {AppData.Version}. The update takes about a minute; " +
+                         "Input Inspector restarts by itself.";
+            AddButton("Later", Close).IsCancel = true;
+            AddButton("Update Now", () => _ = InstallAsync(), primary: true).IsDefault = true;
+        }
+        catch (UpdateException ex)
+        {
+            Actions.Children.Clear();
+            _text.Text = ex.Message;
+            AddButton("Open Download Page", ProgramUpdate.OpenReleasesPage);
+            AddButton("OK", Close, primary: true);
+        }
+    }
+
+    private async Task InstallAsync()
+    {
+        if (_release is null) return;
+        Actions.Children.Clear();
+        _text.Text = "Downloading...";
+        _progress.Visibility = Visibility.Visible;
+        try
+        {
+            await ProgramUpdate.InstallAsync(_release, new Progress<double>(p => _progress.Value = p));
+            // Family rule 14: the old version closes by itself as soon as the new one starts.
+            Application.Current.Shutdown(0);
+        }
+        catch (UpdateException ex)
+        {
+            _progress.Visibility = Visibility.Collapsed;
+            _text.Text = ex.Message;
+            AddButton("Open Download Page", ProgramUpdate.OpenReleasesPage);
+            AddButton("OK", Close, primary: true);
+        }
+    }
+}

@@ -21,6 +21,8 @@ public partial class App : Application
         Log.CleanUpOldFiles();
         Log.Info("app", $"Start, version {AppData.Version}, {Environment.OSVersion.VersionString}");
         Exit += (_, args) => Log.Info("app", $"Close, code {args.ApplicationExitCode}");
+        ProgramUpdate.JustUpdated = e.Args.Contains(ProgramUpdate.UpdatedArgument);
+        if (ProgramUpdate.JustUpdated) ProgramUpdate.CleanUpAfterUpdate();
         Theme.Start();
         HolidayCostume.Start(e.Args);
         base.OnStartup(e);

@@ -83,6 +83,7 @@ public sealed class MainWindow : ThemedWindow, IPageHost
             _ohms.Say(OhmsQuotes.ForHoliday(HolidayCostume.Current) is { Count: > 0 } h ? h[0] : OhmsQuotes.Catchphrases[0]);
             Log.Info("window", $"Open {ActualWidth:0}x{ActualHeight:0}");
             if (Screenshots.Folder is { } folder) _ = Screenshots.TakeAsync(this, folder);
+            else if (ProgramUpdate.JustUpdated) MessageDialog.Show(this, "Updated", $"Input Inspector is now version {AppData.Version}.");
         };
     }
 
@@ -289,6 +290,7 @@ public sealed class MainWindow : ThemedWindow, IPageHost
         box.Children.Add(Divider());
         box.Children.Add(MenuButton("Report a Bug", () => new ReportDialog(this, "report").ShowDialog()));
         box.Children.Add(MenuButton("Request a Feature", () => new ReportDialog(this, "idea").ShowDialog()));
+        box.Children.Add(MenuButton("Check for Updates", () => new UpdateDialog(this).ShowDialog()));
         box.Children.Add(MenuButton("Open Logs Folder", OpenLogs));
         box.Children.Add(MenuButton("About Input Inspector", () => new AboutDialog(this).ShowDialog()));
         var card = new Border { CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Padding = new Thickness(12), Margin = new Thickness(0, 6, 0, 6), Child = box };

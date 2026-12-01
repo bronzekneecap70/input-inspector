@@ -27,7 +27,7 @@ public static class OhmsQuotes
         "Is quiet night. Too quiet. Press key.",
         "Webcam is shy? We ask nicely.",
         "I do not change your settings. I only ask questions.",
-        "Good detective needs proof. Click button, give proof.",
+        "Every case needs proof. Click button, give proof.",
         "Polling rate is heartbeat of mouse. I listen.",
         "In my city, every key has alibi.",
         "Controller blinks at me. Is nervous, da?",
