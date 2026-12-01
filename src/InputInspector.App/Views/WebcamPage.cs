@@ -69,7 +69,9 @@ public sealed class WebcamPage(IPageHost host) : CheckPage(host)
             _access.Children.Add(Ui.Fact("In use now by", Ui.Text(string.Join(", ", access.InUseBy), 14),
                 "Most cameras work with one program at a time. Close this program before you use the camera somewhere else."));
 
-        var verdict = cameras.Count == 0 || cameras.Any(c => c.Problem is not null) ? Verdict.Guilty
+        // No camera at all is not a fault (many PCs have none): it stays "not tested".
+        var verdict = cameras.Count == 0 ? Verdict.NotTested
+            : cameras.Any(c => c.Problem is not null) ? Verdict.Guilty
             : !access.DeviceAllowed || !access.AppsAllowed || !access.DesktopAppsAllowed ? Verdict.Suspect
             : Verdict.Clean;
         _verdict.Content = Ui.Tag(verdict);

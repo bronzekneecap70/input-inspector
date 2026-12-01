@@ -67,7 +67,7 @@ public sealed class MainWindow : ThemedWindow, IPageHost
         _page.Margin = new Thickness(36, 30, 36, 24);
         _page.HorizontalAlignment = HorizontalAlignment.Left;
         // The page gets the visible width (not its content's width), so cards can choose 1 or 2 columns. At most 1300 px.
-        _scroll.SizeChanged += (_, _) => _page.Width = Math.Max(300, Math.Min(1300, _scroll.ViewportWidth - 72));
+        _scroll.SizeChanged += (_, e) => _page.Width = Math.Max(300, Math.Min(1300, e.NewSize.Width - 12 - 72)); // 12 = scroll bar
 
         _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(12) });
         _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });

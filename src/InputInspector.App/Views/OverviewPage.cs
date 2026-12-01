@@ -27,7 +27,7 @@ public sealed class OverviewPage(IPageHost host) : CheckPage(host)
         _grid.Children.Add(Card("Keyboard", Ui.KeyboardGlyph, "Every key, double presses and how many keys work at once."));
         _grid.Children.Add(Card("Controller", Ui.ControllerGlyph, "Buttons, sticks, triggers, stick drift and rumble."));
         _grid.Children.Add(Card("Webcam", Ui.CameraGlyph, "Camera found, working, and allowed by Windows."));
-        _grid.SizeChanged += (_, e) => _grid.Columns = e.NewSize.Width < 640 ? 1 : 2;
+        _grid.SizeChanged += (_, e) => _grid.Columns = e.NewSize.Width < 640 ? 1 : e.NewSize.Width < 1150 ? 2 : 4;
         return _grid;
     }
 

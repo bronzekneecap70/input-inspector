@@ -26,7 +26,7 @@ public sealed class ControllerPage(IPageHost host) : CheckPage(host)
     private readonly WrapPanel _slots = new() { Margin = new Thickness(0, 0, 0, 12) };
     private readonly Dictionary<ushort, Border> _lights = new();
     private readonly HashSet<ushort> _tested = new();
-    private readonly TextBlock _buttonCount = Ui.Text("", 15);
+    private readonly TextBlock _buttonCount = Ui.Text($"0 of {XInput.ButtonNames.Length}", 15);
     private readonly (Ellipse Dot, TranslateTransform Move) _left = StickDot(), _right = StickDot();
     private readonly Border _lt = TriggerFill(), _rt = TriggerFill();
     private readonly ContentControl _driftLeft = new(), _driftRight = new();
