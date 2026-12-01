@@ -92,7 +92,7 @@ public static class OhmsQuotes
         {
             "Four leaves? Is suspicious, da.",
             "Luck is not evidence. Test is evidence.",
-            "Green hat. Same detective.",
+            "Green hat. Same old me.",
         },
         Holiday.Easter => new[]
         {
