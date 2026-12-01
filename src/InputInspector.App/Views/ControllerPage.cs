@@ -158,6 +158,13 @@ public sealed class ControllerPage(IPageHost host) : CheckPage(host)
 
     private void Poll()
     {
+        if (Screenshots.Running)
+        {
+            // The build machine has no controller: show the test card with a still picture, for the layout check.
+            _body.Content = _padView;
+            _poll.Stop();
+            return;
+        }
         var states = Enumerable.Range(0, 4).Select(XInput.Read).ToArray();
         var mask = states.Select((s, i) => s.Connected ? 1 << i : 0).Sum();
         if (mask != _connectedMask)

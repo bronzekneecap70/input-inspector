@@ -99,8 +99,8 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
         var tag = new ContentControl { Content = Ui.Tag(Verdict.NotTested), Margin = new Thickness(0, 6, 0, 0) };
         var box = new Border
         {
-            Width = 128, CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Padding = new Thickness(10, 8, 10, 10),
-            Margin = new Thickness(0, 0, 10, 10), Child = Ui.Stack(Ui.Text(name, 15), count, tag),
+            Width = 100, CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Padding = new Thickness(10, 8, 10, 10),
+            Margin = new Thickness(0, 0, 8, 8), Child = Ui.Stack(Ui.Text(name, 15), count, tag),
         };
         box.SetResourceReference(Border.BackgroundProperty, "CardBrush");
         box.SetResourceReference(Border.BorderBrushProperty, "LineBrush");

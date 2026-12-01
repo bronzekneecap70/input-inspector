@@ -65,10 +65,11 @@ public sealed class MainWindow : ThemedWindow, IPageHost
         _topBar.SetResourceReference(Border.BackgroundProperty, "SidebarBrush");
         _scroll.Content = _page;
         _page.Margin = new Thickness(36, 30, 36, 24);
-        _page.MaxWidth = 1300;
         _page.HorizontalAlignment = HorizontalAlignment.Left;
+        // The page gets the visible width (not its content's width), so cards can choose 1 or 2 columns. At most 1300 px.
+        _scroll.SizeChanged += (_, _) => _page.Width = Math.Max(300, Math.Min(1300, _scroll.ViewportWidth - 72));
 
-        _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(8) });
+        _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(12) });
         _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         _root.Children.Add(Stripe());
         Grid.SetRow(_body, 1);
@@ -280,7 +281,8 @@ public sealed class MainWindow : ThemedWindow, IPageHost
         {
             var option = new RadioButton { Content = Theme.Name(choice), GroupName = "theme", IsChecked = Theme.Choice == choice, Margin = new Thickness(0, 0, 0, 2) };
             option.SetResourceReference(StyleProperty, "TabButton");
-            option.Checked += (_, _) => Theme.Set(choice);
+            option.Checked += (_, _) => { if (Theme.Choice != choice) Theme.Set(choice); };
+            Theme.Changed += () => option.IsChecked = Theme.Choice == choice;
             box.Children.Add(option);
         }
         var costumes = new CheckBox { Content = "Holiday costumes", IsChecked = HolidayCostume.Enabled, Margin = new Thickness(4, 10, 0, 6),
