@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>InputInspector.App</RootNamespace>
+    <AssemblyName>InputInspector</AssemblyName>
+    <ApplicationIcon>..\..\assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+
+    <Product>Input Inspector</Product>
+    <Company>Input Inspector</Company>
+    <Description>Checks your mouse, keyboard, controller and webcam. Reads and tests only.</Description>
+    <Version>0.1.0</Version>
+
+    <!-- Reproducible build without local paths or debug files in the .exe. -->
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/src/app</PathMap>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+
+    <!-- One portable .exe. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\InputInspector.Core\InputInspector.Core.csproj" />
+    <!-- Camera list (MIT license, part of .NET). -->
+    <PackageReference Include="System.Management" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="..\..\assets\app.ico" Link="Assets\app.ico" />
+    <!-- Fonts, downloaded at build time by assets/fetch_font.py. -->
+    <Resource Include="..\..\assets\fonts\SpecialElite-Regular.ttf" Link="Assets\Fonts\SpecialElite-Regular.ttf" />
+    <Resource Include="..\..\assets\fonts\VT323-Regular.ttf" Link="Assets\Fonts\VT323-Regular.ttf" />
+    <EmbeddedResource Include="..\..\assets\fonts\SpecialElite-LICENSE.txt" Link="Assets\Fonts\SpecialElite-LICENSE.txt" LogicalName="licenses/SpecialElite-LICENSE.txt" />
+    <EmbeddedResource Include="..\..\assets\fonts\VT323-OFL.txt" Link="Assets\Fonts\VT323-OFL.txt" LogicalName="licenses/VT323-OFL.txt" />
+  </ItemGroup>
+
+</Project>
