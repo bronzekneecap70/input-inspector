@@ -38,6 +38,7 @@ public partial class App : Application
         while (root.InnerException is not null) root = root.InnerException;
         Log.Error("app", e.Exception);
         e.Handled = true;
+        if (Screenshots.Running) return; // the build machine run keeps going; the log has the error
         var window = Current?.MainWindow;
         var fatal = window is null || !window.IsLoaded;
         var text = $"{root.GetType().Name}: {root.Message}\n\nDetails are in the log (gear menu > Open Logs Folder). " +

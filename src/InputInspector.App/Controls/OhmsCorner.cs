@@ -101,6 +101,8 @@ public sealed class OhmsCorner : Grid
         Children.Clear();
         RowDefinitions.Clear();
         ColumnDefinitions.Clear();
+        (_bubble.Parent as Panel)?.Children.Remove(_bubble);
+        (_tail.Parent as Panel)?.Children.Remove(_tail);
         var bubbleBox = new StackPanel { Orientation = beside ? Orientation.Horizontal : Orientation.Vertical };
         bubbleBox.Children.Add(_bubble);
         bubbleBox.Children.Add(_tail);
