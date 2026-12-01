@@ -87,7 +87,7 @@ public static class Ui
         return panel;
     }
 
-    public static T Margin<T>(this T element, double left, double top, double right, double bottom) where T : FrameworkElement
+    public static T WithMargin<T>(this T element, double left, double top, double right, double bottom) where T : FrameworkElement
     {
         element.Margin = new Thickness(left, top, right, bottom);
         return element;

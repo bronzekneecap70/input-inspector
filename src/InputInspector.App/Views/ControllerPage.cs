@@ -10,7 +10,7 @@ using InputInspector.Core.Checks;
 namespace InputInspector.App.Views;
 
 /// <summary>Xbox-type controllers: buttons, sticks, triggers, a stick drift check and a short rumble test.</summary>
-public sealed class ControllerPage(IPageHost host) : Page(host)
+public sealed class ControllerPage(IPageHost host) : CheckPage(host)
 {
     public override string Name => "Controller";
     public override string Glyph => Ui.ControllerGlyph;
@@ -43,11 +43,11 @@ public sealed class ControllerPage(IPageHost host) : Page(host)
         _poll.Tick += (_, _) => Poll();
         _padView = BuildPad();
         _emptyView = Ui.Card(Ui.Stack(
-            Ui.Icon(Ui.ControllerGlyph, 40, "SteelBrush").Margin(0, 0, 0, 12),
+            Ui.Icon(Ui.ControllerGlyph, 40, "SteelBrush").WithMargin(0, 0, 0, 12),
             Ui.Text("No controller found.", 18),
             Ui.WithInfo(Ui.Muted("Plug it in with a cable, or turn it on and pair it with Windows.", 14),
                 "Wireless controllers need their receiver or Bluetooth pairing. Windows: Settings > Bluetooth and devices. " +
-                "Input Inspector checks again every second.").Margin(0, 6, 0, 0)));
+                "Input Inspector checks again every second.").WithMargin(0, 6, 0, 0)));
         _body.Content = _emptyView;
         ShowDrift();
         return Ui.Stack(_slots, _body);
@@ -74,13 +74,13 @@ public sealed class ControllerPage(IPageHost host) : Page(host)
         sticks.Children.Add(TriggerBox("LT", _lt));
         sticks.Children.Add(TriggerBox("RT", _rt));
 
-        var test = Ui.Card(Ui.Stack(Ui.CardTitle("Buttons and Sticks"), sticks.Margin(0, 0, 0, 12), buttons,
-            Ui.Fact("Buttons tested", _buttonCount).Margin(0, 8, 0, 0)));
+        var test = Ui.Card(Ui.Stack(Ui.CardTitle("Buttons and Sticks"), sticks.WithMargin(0, 0, 0, 12), buttons,
+            Ui.Fact("Buttons tested", _buttonCount).WithMargin(0, 8, 0, 0)));
 
         var drift = Ui.Card(Ui.Stack(
             Ui.CardTitle("Stick Drift", "Put the controller down and do not touch it. Input Inspector reads both sticks for 3 seconds. " +
                                          "Under 5 % off center is clean; most games ignore up to about 10 %."),
-            Ui.Fact("Left stick", _driftLeft), Ui.Fact("Right stick", _driftRight), _driftNote.Margin(0, 0, 0, 12),
+            Ui.Fact("Left stick", _driftLeft), Ui.Fact("Right stick", _driftRight), _driftNote.WithMargin(0, 0, 0, 12),
             Ui.Buttons(Ui.Button("Check Drift", StartDrift, primary: true))));
 
         var rumble = Ui.Card(Ui.Stack(
@@ -121,7 +121,7 @@ public sealed class ControllerPage(IPageHost host) : Page(host)
             cross.Children.Add(line);
         }
         cross.Children.Add(stick.Dot);
-        return Ui.Stack(cross, Ui.Muted(name).Margin(0, 6, 0, 0)).Margin(0, 0, 24, 8);
+        return Ui.Stack(cross, Ui.Muted(name).WithMargin(0, 6, 0, 0)).WithMargin(0, 0, 24, 8);
     }
 
     private static Border TriggerFill()
@@ -138,7 +138,7 @@ public sealed class ControllerPage(IPageHost host) : Page(host)
         track.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
         var label = Ui.Muted(name);
         label.HorizontalAlignment = HorizontalAlignment.Center;
-        return Ui.Stack(track, label.Margin(0, 6, 0, 0)).Margin(0, 0, 16, 8);
+        return Ui.Stack(track, label.WithMargin(0, 6, 0, 0)).WithMargin(0, 0, 16, 8);
     }
 
     private static void Paint(Border b, string background, string border, string text)

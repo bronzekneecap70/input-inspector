@@ -17,9 +17,9 @@ public interface IPageHost
 /// One tab. Every page starts with its title, ONE short line and an (i) mark with the details (family rule:
 /// no info-dump). Pages start their timers and input hooks only while they are shown.
 /// </summary>
-public abstract class Page
+public abstract class CheckPage
 {
-    protected Page(IPageHost host) => Host = host;
+    protected CheckPage(IPageHost host) => Host = host;
 
     protected IPageHost Host { get; }
 

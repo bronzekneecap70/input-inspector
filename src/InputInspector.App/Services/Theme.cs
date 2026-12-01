@@ -74,6 +74,4 @@ public static class Theme
             return false;
         }
     }
-
-    public static Brush Brush(string key) => (Brush)Application.Current.Resources[key];
 }

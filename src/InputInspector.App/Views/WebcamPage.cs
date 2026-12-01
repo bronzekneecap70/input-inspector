@@ -8,7 +8,7 @@ using InputInspector.Core.Checks;
 namespace InputInspector.App.Views;
 
 /// <summary>Cameras that Windows knows, whether they work, and whether Windows lets programs use them. Read only.</summary>
-public sealed class WebcamPage(IPageHost host) : Page(host)
+public sealed class WebcamPage(IPageHost host) : CheckPage(host)
 {
     public override string Name => "Webcam";
     public override string Glyph => Ui.CameraGlyph;
@@ -25,7 +25,7 @@ public sealed class WebcamPage(IPageHost host) : Page(host)
 
     protected override FrameworkElement Build()
     {
-        var found = Ui.Card(Ui.Stack(Ui.CardTitle("Cameras"), _cameras, _verdict.Margin(0, 4, 0, 14),
+        var found = Ui.Card(Ui.Stack(Ui.CardTitle("Cameras"), _cameras, _verdict.WithMargin(0, 4, 0, 14),
             Ui.Buttons(Ui.Button("Open Camera App", OpenCamera, primary: true), Ui.Button("Check Again", () => _ = RefreshAsync()))));
         var access = Ui.Card(Ui.Stack(Ui.CardTitle("Windows Privacy", "These switches are in Windows Settings > Privacy & security > Camera. " +
                                                                           "Input Inspector only reads them."),

@@ -8,7 +8,7 @@ using InputInspector.Core.Checks;
 namespace InputInspector.App.Views;
 
 /// <summary>Click test (every button, double clicks, wheel) and polling rate.</summary>
-public sealed class MousePage(IPageHost host) : Page(host)
+public sealed class MousePage(IPageHost host) : CheckPage(host)
 {
     public override string Name => "Mouse";
     public override string Glyph => Ui.MouseGlyph;
@@ -67,7 +67,7 @@ public sealed class MousePage(IPageHost host) : Page(host)
         var rateCard = Ui.Card(Ui.Stack(
             Ui.CardTitle("Polling Rate", "Move the mouse in fast, steady circles anywhere over this window for about 3 seconds. " +
                                           "Slow or stop-and-go movement gives a lower number, so it is not counted."),
-            _hz, _rateNote, _progress, _rateTag.Margin(0, 0, 0, 14),
+            _hz, _rateNote, _progress, _rateTag.WithMargin(0, 0, 0, 14),
             Ui.Buttons(Ui.Button("Measure Again", ResetRate))));
 
         var grid = new Grid();

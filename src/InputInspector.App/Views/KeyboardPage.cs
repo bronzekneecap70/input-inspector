@@ -11,7 +11,7 @@ namespace InputInspector.App.Views;
 /// Key test: an on-screen keyboard that lights each key while it is held and marks it when it worked.
 /// Keys are read from the window's own key messages (no system-wide hook), only while this page is open.
 /// </summary>
-public sealed class KeyboardPage(IPageHost host) : Page(host)
+public sealed class KeyboardPage(IPageHost host) : CheckPage(host)
 {
     public override string Name => "Keyboard";
     public override string Glyph => Ui.KeyboardGlyph;
@@ -65,7 +65,7 @@ public sealed class KeyboardPage(IPageHost host) : Page(host)
             Ui.Fact("Keys tested", _count),
             Ui.Fact("Most keys at once", _rollover, "Hold down several keys together, for example W, A, S, D, Shift and Space. " +
                                                      "If a key does not light up while others are held, the keyboard cannot report that many at once."),
-            Ui.Fact("Double presses", Ui.Stack(_chatterTag, _chatterNote.Margin(0, 4, 0, 0)),
+            Ui.Fact("Double presses", Ui.Stack(_chatterTag, _chatterNote.WithMargin(0, 4, 0, 0)),
                 "A double press is a second press less than 30 ms after the key was let go. People cannot type that fast, so it comes from the switch."));
 
         return Ui.Card(Ui.Stack(Ui.CardTitle("Key Test"), view, facts, Ui.Buttons(Ui.Button("Start Over", Reset))));

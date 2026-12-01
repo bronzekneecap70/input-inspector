@@ -21,8 +21,8 @@ public sealed class MainWindow : ThemedWindow, IPageHost
 {
     private const double WideEnoughForColumn = 1180;
 
-    private readonly List<Page> _pages;
-    private readonly Dictionary<Page, RadioButton> _tabs = new();
+    private readonly List<CheckPage> _pages;
+    private readonly Dictionary<CheckPage, RadioButton> _tabs = new();
     private readonly Grid _root = new();
     private readonly Grid _body = new();
     private readonly Border _sidebar = new();
@@ -35,7 +35,7 @@ public sealed class MainWindow : ThemedWindow, IPageHost
     private readonly Popup _menu = new() { StaysOpen = false, AllowsTransparency = true, PopupAnimation = PopupAnimation.Fade };
     private readonly Button _gear;
     private readonly FrameworkElement _status;
-    private Page? _current;
+    private CheckPage? _current;
     private string? _layout;
 
     public MainWindow()
@@ -46,11 +46,11 @@ public sealed class MainWindow : ThemedWindow, IPageHost
         MinHeight = 520;
         PlaceOnPrimaryDisplay(1280, 820);
 
-        _pages = new List<Page> { new OverviewPage(this), new MousePage(this), new KeyboardPage(this), new ControllerPage(this), new WebcamPage(this) };
+        _pages = new List<CheckPage> { new OverviewPage(this), new MousePage(this), new KeyboardPage(this), new ControllerPage(this), new WebcamPage(this) };
         _name.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
         _gear = GearButton();
         _status = StatusDot();
-        _menu.Child = Menu();
+        _menu.Child = BuildMenu();
         _menu.PlacementTarget = _gear;
 
         foreach (var page in _pages)
@@ -90,7 +90,7 @@ public sealed class MainWindow : ThemedWindow, IPageHost
     public Grid RootGrid => _root;
     public Popup SettingsMenu => _menu;
     public Button Gear => _gear;
-    public IReadOnlyList<Page> Pages => _pages;
+    public IReadOnlyList<CheckPage> Pages => _pages;
 
     public HwndSource? Source => PresentationSource.FromVisual(this) as HwndSource;
 
@@ -102,7 +102,7 @@ public sealed class MainWindow : ThemedWindow, IPageHost
         if (page is not null) _tabs[page].IsChecked = true;
     }
 
-    private void Show(Page page)
+    private void Show(CheckPage page)
     {
         if (_current == page) return;
         _current?.OnHidden();
@@ -239,7 +239,7 @@ public sealed class MainWindow : ThemedWindow, IPageHost
         return stripe;
     }
 
-    private static object TabContent(Page page)
+    private static object TabContent(CheckPage page)
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal };
         var icon = Ui.Icon(page.Glyph, 16, "MutedBrush");
@@ -272,10 +272,10 @@ public sealed class MainWindow : ThemedWindow, IPageHost
         return gear;
     }
 
-    private FrameworkElement Menu()
+    private FrameworkElement BuildMenu()
     {
         var box = new StackPanel { Width = 260 };
-        box.Children.Add(Ui.Muted("Theme", 12).Margin(0, 0, 0, 6));
+        box.Children.Add(Ui.Muted("Theme", 12).WithMargin(0, 0, 0, 6));
         foreach (var choice in new[] { ThemeChoice.Windows, ThemeChoice.Dark, ThemeChoice.Light })
         {
             var option = new RadioButton { Content = Theme.Name(choice), GroupName = "theme", IsChecked = Theme.Choice == choice, Margin = new Thickness(0, 0, 0, 2) };

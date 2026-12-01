@@ -8,7 +8,7 @@ using InputInspector.Core.Checks;
 namespace InputInspector.App.Views;
 
 /// <summary>The case file: one card per device type with its result, and a button to start that test.</summary>
-public sealed class OverviewPage(IPageHost host) : Page(host)
+public sealed class OverviewPage(IPageHost host) : CheckPage(host)
 {
     public override string Name => "Overview";
     public override string Glyph => "";
@@ -36,11 +36,11 @@ public sealed class OverviewPage(IPageHost host) : Page(host)
         var found = Ui.Muted("", 13);
         var tag = new ContentControl();
         var head = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
-        var icon = Ui.Icon(glyph, 26, "SteelBrush").Margin(0, 0, 12, 0);
+        var icon = Ui.Icon(glyph, 26, "SteelBrush").WithMargin(0, 0, 12, 0);
         DockPanel.SetDock(icon, Dock.Left);
         head.Children.Add(icon);
         head.Children.Add(Ui.Text(page, 20));
-        var body = Ui.Stack(head, Ui.Text(what, 14).Margin(0, 0, 0, 8), found.Margin(0, 0, 0, 12), tag.Margin(0, 0, 0, 14),
+        var body = Ui.Stack(head, Ui.Text(what, 14).WithMargin(0, 0, 0, 8), found.WithMargin(0, 0, 0, 12), tag.WithMargin(0, 0, 0, 14),
             Ui.Buttons(Ui.Button("Start Test", () => Host.Open(page), primary: true)));
         _cards[page] = (found, tag);
         var card = Ui.Card(body);

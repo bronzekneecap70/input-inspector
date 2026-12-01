@@ -24,7 +24,7 @@ public class Dialog : ThemedWindow
         Width = width;
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
-        var heading = Ui.Text(title, 22).Margin(0, 0, 0, 12);
+        var heading = Ui.Text(title, 22).WithMargin(0, 0, 0, 12);
         var all = Ui.Stack(heading, Body, Actions);
         all.Margin = new Thickness(26, 22, 26, 22);
         Content = new ScrollViewer { Content = all, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = SystemParameters.WorkArea.Height * 0.85 };
@@ -56,10 +56,10 @@ public sealed class AboutDialog : Dialog
 {
     public AboutDialog(Window owner) : base(owner, "About Input Inspector", 560)
     {
-        Body.Children.Add(Ui.Text($"Version {AppData.Version}", 15).Margin(0, 0, 0, 10));
+        Body.Children.Add(Ui.Text($"Version {AppData.Version}", 15).WithMargin(0, 0, 0, 10));
         Body.Children.Add(Ui.Text("Input Inspector checks your mouse, keyboard, controller and webcam. It reads and tests only: it changes no " +
                                   "settings, installs nothing and needs no admin rights. It connects to the internet only when you send a " +
-                                  "bug report or a feature request, and you see the full text first.", 14).Margin(0, 0, 0, 10));
+                                  "bug report or a feature request, and you see the full text first.", 14).WithMargin(0, 0, 0, 10));
         Body.Children.Add(Ui.WithInfo(Ui.Muted("Fonts: Special Elite (Apache License 2.0) and VT323 (SIL Open Font License 1.1)."),
             "Both fonts come from Google Fonts. The license texts are built into the program."));
         AddButton("Show Font Licenses", ShowLicenses);
@@ -70,7 +70,7 @@ public sealed class AboutDialog : Dialog
     {
         var text = AppData.ReadBuiltIn("licenses/SpecialElite-LICENSE.txt") + "\n\n" + AppData.ReadBuiltIn("licenses/VT323-OFL.txt");
         var box = new TextBox { Text = text, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, Height = 260, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        Body.Children.Add(box.Margin(0, 12, 0, 0));
+        Body.Children.Add(box.WithMargin(0, 12, 0, 0));
     }
 }
 
@@ -94,9 +94,9 @@ public sealed class ReportDialog : Dialog
         _kind = kind;
         Body.Children.Add(Ui.WithInfo(Ui.Muted(kind == "report" ? "Tell us what went wrong." : "Tell us what you would like."),
             "This text goes to the owner's private inbox through the Pixel Posse relay. Nothing else is sent: no name, no PC name, no device list."));
-        Body.Children.Add(Ui.Muted("Title").Margin(0, 14, 0, 4));
+        Body.Children.Add(Ui.Muted("Title").WithMargin(0, 14, 0, 4));
         Body.Children.Add(_title);
-        Body.Children.Add(Ui.Muted(kind == "report" ? "What happened? What did you expect?" : "What should Input Inspector do?").Margin(0, 12, 0, 4));
+        Body.Children.Add(Ui.Muted(kind == "report" ? "What happened? What did you expect?" : "What should Input Inspector do?").WithMargin(0, 12, 0, 4));
         Body.Children.Add(_text);
         if (kind == "report")
         {
@@ -108,7 +108,7 @@ public sealed class ReportDialog : Dialog
                 _log.Visibility = _attach.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             };
         }
-        Body.Children.Add(_problem.Margin(0, 10, 0, 0));
+        Body.Children.Add(_problem.WithMargin(0, 10, 0, 0));
         AddButton("Cancel", Close).IsCancel = true;
         _send = AddButton("Send", () => _ = SendAsync(), primary: true);
         Loaded += (_, _) => _title.Focus();
