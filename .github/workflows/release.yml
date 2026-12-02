@@ -5,6 +5,11 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version tag to publish, for example v1.0.0"
+        required: true
 
 permissions:
   contents: write
@@ -24,13 +29,18 @@ jobs:
       - run: dotnet run --project tests/InputInspector.Core.Tests -c Release
       - name: Publish portable exe
         shell: pwsh
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          $version = "${{ github.ref_name }}".TrimStart("v")
+          $tag = $env:TAG
+          if ($tag -notmatch '^v\d+\.\d+\.\d+$') { Write-Host "Bad tag: $tag"; exit 1 }
+          $version = $tag.TrimStart("v")
           dotnet publish src/InputInspector.App -c Release -o out -p:Version=$version
           $hash = (Get-FileHash out\InputInspector.exe -Algorithm SHA256).Hash.ToLower()
           "$hash  InputInspector.exe" | Out-File -Encoding ascii -NoNewline out\InputInspector.exe.sha256
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         shell: pwsh
-        run: gh release create "${{ github.ref_name }}" out/InputInspector.exe out/InputInspector.exe.sha256 --title "Input Inspector ${{ github.ref_name }}" --notes-file .github/release-notes.md
+        run: gh release create "$env:TAG" out/InputInspector.exe out/InputInspector.exe.sha256 --title "Input Inspector $env:TAG" --notes-file .github/release-notes.md --target "${{ github.sha }}"
