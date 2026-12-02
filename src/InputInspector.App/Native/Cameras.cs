@@ -30,7 +30,7 @@ public static class Cameras
                 }
             }
         }
-        catch (Exception ex) when (ex is ManagementException or System.Runtime.InteropServices.COMException or UnauthorizedAccessException)
+        catch (Exception ex) // WMI can fail in many ways; the page then shows "No camera found" instead of hanging
         {
             Services.Log.Warn("webcam", "Camera list not readable: " + ex.Message);
         }

@@ -1,0 +1,36 @@
+name: Release
+
+# Runs when a version tag (v1.0.0) is pushed: tests, builds the .exe, and publishes a GitHub Release with the
+# .exe and its SHA-256 file (Check for Updates reads both). Edit .github/release-notes.md before each tag.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python assets/fetch_font.py
+      - run: dotnet run --project tests/InputInspector.Core.Tests -c Release
+      - name: Publish portable exe
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          dotnet publish src/InputInspector.App -c Release -o out -p:Version=$version
+          $hash = (Get-FileHash out\InputInspector.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  InputInspector.exe" | Out-File -Encoding ascii -NoNewline out\InputInspector.exe.sha256
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: gh release create "${{ github.ref_name }}" out/InputInspector.exe out/InputInspector.exe.sha256 --title "Input Inspector ${{ github.ref_name }}" --notes-file .github/release-notes.md

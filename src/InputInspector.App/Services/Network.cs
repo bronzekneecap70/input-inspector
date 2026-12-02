@@ -40,7 +40,7 @@ public static class Network
         var yes = ConfirmDialog.Ask(owner, "Go Online?",
             $"To {what}, Input Inspector needs to go online. It is Offline now.\n\n" +
             "Online, it connects only when you click Send or Check for Updates. It never sends your name, your PC name or a device list. " +
-            "Click Online at the top left any time to go back Offline.",
+            "Click Online next to the gear any time to go back Offline.",
             "Go Online", "Stay Offline");
         if (yes) SetEnabled(true);
         return yes;

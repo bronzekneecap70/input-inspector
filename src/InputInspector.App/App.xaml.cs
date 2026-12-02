@@ -22,7 +22,7 @@ public partial class App : Application
         Log.Info("app", $"Start, version {AppData.Version}, {Environment.OSVersion.VersionString}");
         Exit += (_, args) => Log.Info("app", $"Close, code {args.ApplicationExitCode}");
         ProgramUpdate.JustUpdated = e.Args.Contains(ProgramUpdate.UpdatedArgument);
-        if (ProgramUpdate.JustUpdated) ProgramUpdate.CleanUpAfterUpdate();
+        ProgramUpdate.CleanUpAfterUpdate(); // also after an update start that was cut short
         Theme.Start();
         HolidayCostume.Start(e.Args);
         base.OnStartup(e);

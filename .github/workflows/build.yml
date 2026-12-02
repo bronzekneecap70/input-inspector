@@ -55,8 +55,9 @@ jobs:
           name: screenshots
           path: shots/
 
+      # Layout check for work branches only (main and releases do not push anything).
       - name: Save to the layout-shots branch
-        if: always()
+        if: always() && startsWith(github.ref, 'refs/heads/claude/')
         shell: pwsh
         run: |
           if (-not (Test-Path shots)) { exit 0 }
@@ -67,17 +68,3 @@ jobs:
           git add -A
           git commit -q -m "Layout screenshots"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" layout-shots
-
-      # The test .exe also goes to the "test-build" branch (one commit, replaced on every run), for the owner's test run.
-      - name: Save the test exe to the test-build branch
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force testbuild | Out-Null
-          Copy-Item out\InputInspector.exe testbuild\
-          Set-Location testbuild
-          git init -q -b test-build
-          git config user.name "Input Inspector"
-          git config user.email "362491531+bronzekneecap70@users.noreply.github.com"
-          git add -A
-          git commit -q -m "Test build"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" test-build

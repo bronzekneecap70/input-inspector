@@ -33,7 +33,6 @@ public sealed class KeyboardPage(IPageHost host) : CheckPage(host)
     private readonly ContentControl _chatterTag = new() { Content = Ui.Tag(Verdict.NotTested) };
     private readonly TextBlock _chatterNote = Ui.Muted("");
     private int _maxHeld;
-    private HwndSource? _source;
 
     private readonly ContentControl _boardHost = new();
     private readonly Dictionary<KeyboardSize, RadioButton> _sizeButtons = new();
@@ -123,33 +122,53 @@ public sealed class KeyboardPage(IPageHost host) : CheckPage(host)
 
     public override void OnShown()
     {
-        _source = Host.Source;
-        _source?.AddHook(Hook);
+        // A thread filter sees each key before WPF does, so a focused button never takes Space, Tab or the arrows.
+        ComponentDispatcher.ThreadFilterMessage += Filter;
+        _window = Application.Current.MainWindow;
+        if (_window is not null) _window.Deactivated += OnDeactivated;
     }
 
     public override void OnHidden()
     {
-        _source?.RemoveHook(Hook);
-        _source = null;
-        foreach (var id in _held.ToList()) Up(id);
+        ComponentDispatcher.ThreadFilterMessage -= Filter;
+        if (_window is not null) _window.Deactivated -= OnDeactivated;
+        _window = null;
+        ReleaseAll();
+    }
+
+    /// <summary>Windows sends no key-up to a window that lost focus (Win key, Alt+Tab), so held keys are let go here.</summary>
+    private void OnDeactivated(object? sender, EventArgs e) => ReleaseAll();
+
+    private void ReleaseAll()
+    {
+        foreach (var id in _held.ToList())
+        {
+            _held.Remove(id);
+            _keys.Release(id, _clock.Elapsed);
+            if (_caps.TryGetValue(id, out var cap)) Paint(cap, "DoneBrush", _keys.BadPresses(id) > 0 ? "BadBrush" : "DoneBrush", "TextBrush");
+        }
+        Show();
     }
 
     private const int WmKeyDown = 0x0100, WmKeyUp = 0x0101, WmSysKeyDown = 0x0104, WmSysKeyUp = 0x0105;
-    private const int VkF4 = 0x73, VkTab = 0x09;
+    private const int VkF4 = 0x73;
+    private Window? _window;
+    private bool _caseClosed;
 
-    private IntPtr Hook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    private void Filter(ref MSG m, ref bool handled)
     {
-        if (msg is not (WmKeyDown or WmKeyUp or WmSysKeyDown or WmSysKeyUp)) return IntPtr.Zero;
-        var vk = (int)wParam;
-        var bits = (long)lParam;
+        if (m.message is not (WmKeyDown or WmKeyUp or WmSysKeyDown or WmSysKeyUp)) return;
+        // Only keys for the main window: dialogs and the gear menu keep their normal keys.
+        if (Host.Source is not { } source || m.hwnd != source.Handle) return;
+        var vk = (int)m.wParam;
+        var bits = (long)m.lParam;
         var scan = (int)((bits >> 16) & 0xFF);
         var extended = ((bits >> 24) & 1) != 0;
         var id = KeyboardLayout.IdFor(vk, scan, extended);
-        if (msg is WmKeyDown or WmSysKeyDown) Down(id); else Up(id);
-        // Keep Alt+F4 and Alt+Tab working; every other key is only for the test (no menu, no focus jumps).
+        if (m.message is WmKeyDown or WmSysKeyDown) Down(id); else Up(id);
+        // Alt+F4 still closes the program; every other key is only for the test.
         var alt = ((bits >> 29) & 1) != 0;
-        handled = !(alt && vk is VkF4 or VkTab);
-        return IntPtr.Zero;
+        handled = !(alt && vk == VkF4);
     }
 
     private void Down(string id)
@@ -187,11 +206,16 @@ public sealed class KeyboardPage(IPageHost host) : CheckPage(host)
         var suspects = _keys.Suspects.Select(id => KeyboardLayout.Find(id)?.Label is { Length: > 0 } l ? l : "Space").ToList();
         _chatterNote.Text = suspects.Count == 0 ? "" : "On: " + string.Join(", ", suspects);
         Results.Keyboard = verdict;
-        if (_map.Keys.All(k => _tested.Contains(k.Id)) && _held.Count == 0) Host.Say("Every key has alibi. Case closed, da.");
+        if (!_caseClosed && _map.Keys.All(k => _tested.Contains(k.Id)) && _held.Count == 0)
+        {
+            _caseClosed = true;
+            Host.Say("Every key has alibi. Case closed, da.");
+        }
     }
 
     private void Reset()
     {
+        _caseClosed = false;
         _keys.Reset();
         _tested.Clear();
         _maxHeld = _held.Count;

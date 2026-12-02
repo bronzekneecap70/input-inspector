@@ -18,7 +18,7 @@ public class Dialog : ThemedWindow
     protected Dialog(Window owner, string title, double width = 520)
     {
         Owner = owner;
-        Title = title;
+        Title = "Input Inspector"; // the big heading inside shows the dialog's own title (no repeated text)
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         SizeToContent = SizeToContent.Height;
         Width = width;
@@ -113,7 +113,7 @@ public sealed class ReportDialog : Dialog
     {
         _kind = kind;
         Body.Children.Add(Ui.WithInfo(Ui.Muted(kind == "report" ? "Tell us what went wrong." : "Tell us what you would like."),
-            "This text goes to the owner's private inbox through the Pixel Posse relay. Nothing else is sent: no name, no PC name, no device list."));
+            "This text goes to the maker's private inbox. Nothing else is sent: no name, no PC name, no device list."));
         Body.Children.Add(Ui.Muted("Title").WithMargin(0, 14, 0, 4));
         Body.Children.Add(_title);
         Body.Children.Add(Ui.Muted(kind == "report" ? "What happened? What did you expect?" : "What should Input Inspector do?").WithMargin(0, 12, 0, 4));
@@ -162,12 +162,15 @@ public sealed class UpdateDialog : Dialog
     private readonly TextBlock _text = Ui.Text("Looking for a newer version...", 14);
     private readonly ProgressBar _progress = new() { Height = 6, Maximum = 1, Margin = new Thickness(0, 12, 0, 0), Visibility = Visibility.Collapsed };
     private ReleaseInfo? _release;
+    private bool _installing;
 
     public UpdateDialog(Window owner) : base(owner, "Check for Updates", 480)
     {
         Body.Children.Add(_text);
         Body.Children.Add(_progress);
         Loaded += async (_, _) => await CheckAsync();
+        // The window stays open while the new version downloads and swaps in.
+        Closing += (_, e) => e.Cancel = _installing;
     }
 
     private async Task CheckAsync()
@@ -212,6 +215,7 @@ public sealed class UpdateDialog : Dialog
     private async Task InstallAsync()
     {
         if (_release is null) return;
+        _installing = true;
         Actions.Children.Clear();
         _text.Text = "Downloading...";
         _progress.Visibility = Visibility.Visible;
@@ -221,10 +225,12 @@ public sealed class UpdateDialog : Dialog
             // Family rule 14: the old version closes by itself as soon as the new one starts.
             Application.Current.Shutdown(0);
         }
-        catch (UpdateException ex)
+        catch (Exception ex)
         {
+            _installing = false;
+            if (ex is not UpdateException) Log.Warn("update", ex.ToString());
             _progress.Visibility = Visibility.Collapsed;
-            _text.Text = ex.Message;
+            _text.Text = ex is UpdateException ? ex.Message : "The update did not work. Your version still works. You can download the new version from the download page.";
             AddButton("Open Download Page", ProgramUpdate.OpenReleasesPage);
             AddButton("OK", Close, primary: true);
         }

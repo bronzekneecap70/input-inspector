@@ -217,7 +217,13 @@ public sealed class ControllerPage(IPageHost host) : CheckPage(host)
             var slot = i;
             var button = new RadioButton { Content = $"Controller {i + 1}", IsChecked = i == _slot, GroupName = "pad", Margin = new Thickness(0, 0, 8, 8) };
             button.SetResourceReference(FrameworkElement.StyleProperty, "TabButton");
-            button.Checked += (_, _) => { _slot = slot; _tested.Clear(); };
+            button.Checked += (_, _) =>
+            {
+                if (_slot >= 0) XInput.Rumble(_slot, 0, 0); // stop the old one first
+                _rumbleStop = default;
+                _slot = slot;
+                _tested.Clear();
+            };
             _slots.Children.Add(button);
         }
     }

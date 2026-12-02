@@ -115,7 +115,11 @@ public static class ProgramUpdate
             throw new UpdateException("Input Inspector could not replace its file. Close other copies and try again.", ex);
         }
         Log.Info("update", $"Installed {release.Version}, starting it");
-        Process.Start(new ProcessStartInfo(exe, UpdatedArgument) { UseShellExecute = true, WorkingDirectory = dir });
+        try { Process.Start(new ProcessStartInfo(exe, UpdatedArgument) { UseShellExecute = true, WorkingDirectory = dir }); }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            throw new UpdateException("The update is installed, but the new version did not start. Close this window and start Input Inspector again.", ex);
+        }
     }
 
     /// <summary>After an update: removes the old file (the old copy may still be closing, so it tries for a few seconds).</summary>

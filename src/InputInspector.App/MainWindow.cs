@@ -52,6 +52,7 @@ public sealed class MainWindow : ThemedWindow, IPageHost
         _gear = GearButton();
         _status = StatusButton();
         Network.Changed += RefreshStatus;
+        System.Net.NetworkInformation.NetworkChange.NetworkAvailabilityChanged += (_, _) => Dispatcher.BeginInvoke(new Action(RefreshStatus));
         RefreshStatus();
         _menu.Child = BuildMenu();
         _menu.PlacementTarget = _gear;
