@@ -12,6 +12,14 @@
 ![Read and test only](https://img.shields.io/badge/changes-none%2C%20read%20and%20test%20only-9A9DA5)
 ![Free](https://img.shields.io/badge/price-free-ffc83d)
 
+</div>
+
+> [!WARNING]
+> **This is a very early version.** Not all features have been fully tested, so please use Input Inspector at your
+> own risk and be careful. Undo buttons are a feature of the Pixel Posse programs, but do not count on them.
+
+<div align="center">
+
 <img src="docs/overview.png" width="760" alt="Input Inspector: the Overview page with four device cards">
 
 </div>
