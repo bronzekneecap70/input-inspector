@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using InputInspector.App.Native;
 using InputInspector.App.Services;
@@ -17,7 +18,9 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
         "Click test: each button lights up while you hold it. A worn switch sometimes sends two clicks when you click " +
         "once (a double click by itself). Input Inspector counts those.\n\n" +
         "Polling rate: how many times per second the mouse tells Windows where it is. Most gaming mice use 1000 Hz, " +
-        "office mice 125 Hz. A rate between two normal values can mean a weak wireless signal or a busy USB port.";
+        "office mice 125 Hz. A rate between two normal values can mean a weak wireless signal or a busy USB port.\n\n" +
+        "Aim Check: the real DPI of the sensor, whether the pointer moves when nobody touches the mouse, and whether the " +
+        "mouse straightens your lines (angle snapping).";
 
     private static readonly (MouseButton Button, string Name)[] ButtonList =
     {
@@ -64,6 +67,9 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
         _progress.SetResourceReference(Control.ForegroundProperty, "AccentBrush");
         _progress.SetResourceReference(Control.BackgroundProperty, "InputBrush");
         _progress.BorderThickness = new Thickness(0);
+        _stillProgress.SetResourceReference(Control.ForegroundProperty, "AccentBrush");
+        _stillProgress.SetResourceReference(Control.BackgroundProperty, "InputBrush");
+        _stillProgress.BorderThickness = new Thickness(0);
         var rateCard = Ui.Card(Ui.Stack(
             Ui.CardTitle("Polling Rate", "Move the mouse in fast, steady circles anywhere over this window for about 3 seconds. " +
                                           "Slow or stop-and-go movement gives a lower number, so it is not counted."),
@@ -78,7 +84,7 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
         grid.SizeChanged += (_, e) => Flow(grid, clickCard, rateCard, e.NewSize.Width >= 900);
         Flow(grid, clickCard, rateCard, true);
         UpdateRate();
-        return grid;
+        return Ui.Stack(grid, BuildAim());
     }
 
     /// <summary>Side by side in a wide window, under each other in a narrow one.</summary>
@@ -191,7 +197,227 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
         _rateTag.Content = Ui.Tag(_rate.Verdict);
     }
 
-    private void Publish() => Results.Mouse = Combine(_clicks.Overall, _rate.Verdict);
+    // Angle snapping is a mouse setting, not a fault, so it does not change the mouse's verdict.
+    private void Publish() => Results.Mouse = Combine(_clicks.Overall, _rate.Verdict, _stillVerdict);
+
+    // ---------- Aim Check ----------
+
+    private enum AimStep { None, DpiReady, DpiMoving, StillWait, StillMeasure, LineReady, LineDrawing }
+
+    private AimStep _step;
+    private int _sumX, _sumY, _stillReports, _stillCounts;
+    private double _distanceCm = AimCheck.Distances[0].Cm;
+    private TimeSpan _stepStart;
+    private Verdict _stillVerdict;
+    private readonly List<(int Dx, int Dy)> _line = new();
+    private readonly TextBlock _dpiNote = Ui.Muted("");
+    private readonly TextBlock _dpiValue = Ui.Text("–", 15);
+    private readonly TextBlock _stillNote = Ui.Muted("");
+    private readonly ContentControl _stillTag = new() { Content = Ui.Tag(Verdict.NotTested) };
+    private readonly ProgressBar _stillProgress = new() { Height = 6, Maximum = 1, Margin = new Thickness(0, 6, 0, 8), Visibility = Visibility.Collapsed };
+    private readonly TextBlock _snapNote = Ui.Muted("");
+    private readonly TextBlock _snapValue = Ui.Text("–", 15);
+    private readonly System.Windows.Shapes.Polyline _path = new() { StrokeThickness = 2 };
+    private readonly Canvas _pathBox = new() { Height = 90, ClipToBounds = true };
+
+    private FrameworkElement BuildAim()
+    {
+        var distances = new WrapPanel { Margin = new Thickness(0, 4, 0, 2) };
+        foreach (var (name, cm) in AimCheck.Distances)
+        {
+            var option = new RadioButton { Content = name, GroupName = "aimdistance", IsChecked = cm == _distanceCm,
+                Margin = new Thickness(0, 0, 6, 6), Padding = new Thickness(12, 6, 12, 6) };
+            option.SetResourceReference(FrameworkElement.StyleProperty, "TabButton");
+            option.Checked += (_, _) => _distanceCm = cm;
+            distances.Children.Add(option);
+        }
+        var dpi = Section("Real DPI",
+            "How many counts the sensor sends per inch, measured on your desk. Windows pointer speed does not change it. " +
+            "If the number is far from what the mouse box or the maker's app says, the setting did not stick or the sensor is wrong.",
+            Ui.Muted("Pick what you measure with:", 13), distances,
+            Ui.Fact("Measured", _dpiValue), _dpiNote,
+            Ui.Buttons(Ui.Button("Measure DPI", StartDpi)));
+
+        var still = Section("Shaky Tracking",
+            "A good sensor on a mouse pad sends nothing when nobody touches it. Movement then comes from dust or a hair on the " +
+            "sensor, a shiny or glass desk, or a weak sensor.",
+            Ui.Fact("Result", _stillTag), _stillProgress, _stillNote,
+            Ui.Buttons(Ui.Button("Start Still Test", StartStill)));
+
+        _path.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "AccentBrush");
+        _pathBox.Children.Add(_path);
+        var pathFrame = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Child = _pathBox, Margin = new Thickness(0, 2, 0, 10) };
+        pathFrame.SetResourceReference(Border.BackgroundProperty, "InputBrush");
+        pathFrame.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
+        var snap = Section("Angle Snapping",
+            "Some mice straighten lines that are almost level. It can help to draw, but it fights your aim in games. " +
+            "Nobody can draw a perfectly level line by hand, so a line that comes out perfectly level means snapping is on. " +
+            "Snapping is a setting (often in the maker's app), not a fault.",
+            pathFrame, Ui.Fact("Snapping", _snapValue), _snapNote,
+            Ui.Buttons(Ui.Button("Start Line Test", StartLine)));
+
+        var columns = new UniformGrid { Columns = 3 };
+        columns.Children.Add(dpi);
+        columns.Children.Add(still);
+        columns.Children.Add(snap);
+        columns.SizeChanged += (_, e) => columns.Columns = e.NewSize.Width >= 1000 ? 3 : 1;
+        var card = Ui.Card(Ui.Stack(Ui.CardTitle("Aim Check", "Three sensor tests. They read the raw counts the mouse sends, before Windows " +
+                                                              "pointer speed or \"Enhance pointer precision\"."), columns));
+        card.Margin = new Thickness(0, 0, 0, 16);
+        return card;
+    }
+
+    private static FrameworkElement Section(string title, string details, params UIElement[] children)
+    {
+        var head = Ui.WithInfo(Ui.Text(title, 16), details);
+        head.Margin = new Thickness(0, 4, 0, 8);
+        var all = new UIElement[children.Length + 1];
+        all[0] = head;
+        children.CopyTo(all, 1);
+        return Ui.Stack(all).WithMargin(0, 0, 20, 12);
+    }
+
+    private void StartDpi()
+    {
+        _step = AimStep.DpiReady;
+        _dpiValue.Text = "–";
+        _dpiNote.Text = "Put the mouse at the start mark. Press and hold the left button, move the mouse straight to the end mark, then let go.";
+        Host.Say("Measure twice, accuse once.");
+    }
+
+    private void StartStill()
+    {
+        _step = AimStep.StillWait;
+        _stepStart = _clock.Elapsed;
+        _stillReports = _stillCounts = 0;
+        _stillTag.Content = Ui.Tag(Verdict.NotTested);
+        _stillProgress.Value = 0;
+        _stillProgress.Visibility = Visibility.Visible;
+        _stillNote.Text = "Let go of the mouse now and do not touch the desk...";
+        Host.Say("Hands up. Step away from mouse.");
+    }
+
+    private void StartLine()
+    {
+        _step = AimStep.LineReady;
+        _line.Clear();
+        _path.Points.Clear();
+        _snapValue.Text = "–";
+        _snapNote.Text = "Press and hold the left button, draw one slow line from left to right, as level as you can, then let go.";
+    }
+
+    private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
+
+    private void OnRaw(RawReport r)
+    {
+        switch (_step)
+        {
+            case AimStep.DpiReady when r.LeftDown:
+                _sumX = _sumY = 0;
+                _step = AimStep.DpiMoving;
+                _dpiNote.Text = "Moving... let go at the end mark.";
+                break;
+            case AimStep.DpiMoving:
+                _sumX += r.Dx;
+                _sumY += r.Dy;
+                if (r.LeftUp) FinishDpi();
+                break;
+            case AimStep.StillMeasure when r.Dx != 0 || r.Dy != 0:
+                _stillReports++;
+                _stillCounts += Math.Abs(r.Dx) + Math.Abs(r.Dy);
+                break;
+            case AimStep.LineReady when r.LeftDown:
+                _step = AimStep.LineDrawing;
+                _line.Clear();
+                _path.Points.Clear();
+                _path.Points.Add(new Point(0, 0));
+                break;
+            case AimStep.LineDrawing:
+                if (r.Dx != 0 || r.Dy != 0)
+                {
+                    _line.Add((r.Dx, r.Dy));
+                    var last = _path.Points[^1];
+                    _path.Points.Add(new Point(last.X + r.Dx, last.Y + r.Dy));
+                    FitPath();
+                }
+                if (r.LeftUp) FinishLine();
+                break;
+        }
+    }
+
+    private void FinishDpi()
+    {
+        _step = AimStep.None;
+        var counts = (int)Math.Round(Math.Sqrt((double)_sumX * _sumX + (double)_sumY * _sumY));
+        if (AimCheck.Dpi(counts, _distanceCm) is { } result)
+        {
+            _dpiValue.Text = $"{result.Dpi:0} DPI (about {result.Nearest})";
+            _dpiNote.Text = "Measure 2 or 3 times: small differences come from where you start and stop.";
+            Log.Info("mouse", $"DPI measured {result.Dpi:0}");
+            Host.Say($"{result.Nearest} DPI. Sensor tells truth, I think.");
+        }
+        else _dpiNote.Text = "The move was too short. Click Measure DPI and move the whole distance.";
+    }
+
+    private void FinishLine()
+    {
+        _step = AimStep.None;
+        if (AimCheck.Snapping(_line) is { } result)
+        {
+            var on = result.Verdict == Verdict.Suspect;
+            _snapValue.Text = on ? "Probably ON" : "Off";
+            _snapValue.SetResourceReference(TextBlock.ForegroundProperty, on ? "WarnBrush" : "OkBrush");
+            _snapNote.Text = on
+                ? "Your line came out perfectly level. Draw again slowly to be sure. You can turn snapping off in the mouse maker's app."
+                : "Your line has the small wobbles of a real hand. The mouse does not straighten it.";
+            Log.Info("mouse", $"Angle snapping {(on ? "on" : "off")} (ratio {result.Ratio:0.000})");
+            Host.Say(on ? "Line is too perfect. Nobody is this perfect. Suspicious." : "Line wobbles like honest hand. Good.");
+        }
+        else _snapNote.Text = "The line was too short or went up and down. Draw a longer line from left to right.";
+    }
+
+    /// <summary>Scales the drawn line into the box, keeping its shape (same scale both ways).</summary>
+    private void FitPath()
+    {
+        var pts = _path.Points;
+        double minX = pts.Min(p => p.X), maxX = pts.Max(p => p.X), minY = pts.Min(p => p.Y), maxY = pts.Max(p => p.Y);
+        var w = Math.Max(1, _pathBox.ActualWidth - 16);
+        var h = Math.Max(1, _pathBox.ActualHeight - 16);
+        var scale = Math.Min(w / Math.Max(1, maxX - minX), h / Math.Max(1, maxY - minY));
+        scale = Math.Min(scale, w / Math.Max(200, maxX - minX)); // a short line stays short
+        _path.RenderTransform = new System.Windows.Media.MatrixTransform(scale, 0, 0, scale,
+            8 - minX * scale, 8 + (h - (maxY - minY) * scale) / 2 - minY * scale);
+        _path.StrokeThickness = 2 / scale;
+    }
+
+    private void AimTick()
+    {
+        var elapsed = _clock.Elapsed - _stepStart;
+        if (_step == AimStep.StillWait && elapsed >= TimeSpan.FromSeconds(2))
+        {
+            _step = AimStep.StillMeasure;
+            _stepStart = _clock.Elapsed;
+            _stillNote.Text = "Measuring. Do not touch the mouse or the desk...";
+        }
+        else if (_step == AimStep.StillMeasure)
+        {
+            _stillProgress.Value = Math.Min(1, elapsed.TotalSeconds / 5);
+            if (elapsed < TimeSpan.FromSeconds(5)) return;
+            _step = AimStep.None;
+            _stillVerdict = AimCheck.StillTest(_stillReports, _stillCounts);
+            _stillTag.Content = Ui.Tag(_stillVerdict);
+            _stillProgress.Visibility = Visibility.Collapsed;
+            _stillNote.Text = _stillVerdict switch
+            {
+                Verdict.Clean => "The mouse sent nothing while nobody touched it.",
+                Verdict.Suspect => "A small movement. A desk bump can do this: test again.",
+                _ => $"The mouse moved by itself ({_stillReports} reports). Clean the sensor and try a mouse pad.",
+            };
+            Log.Info("mouse", $"Still test {_stillReports} reports, {_stillCounts} counts");
+            Host.Say(_stillVerdict == Verdict.Clean ? "Mouse sits still. Good citizen." : "Mouse moves when nobody looks. Is ghost?");
+            Publish();
+        }
+    }
 
     /// <summary>The worst result of the tests that were done (a test not done does not count).</summary>
     internal static Verdict Combine(params Verdict[] verdicts)
@@ -207,6 +433,7 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
             try
             {
                 _raw = new RawMouse(source);
+                _raw.Report += OnRaw;
                 _raw.Moved += t =>
                 {
                     var had = _rate.HasResult;
@@ -223,7 +450,7 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
         }
         // The numbers update 10 times per second, not on every report (up to 8000 per second).
         _refresh = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
-        _refresh.Tick += (_, _) => UpdateRate();
+        _refresh.Tick += (_, _) => { UpdateRate(); AimTick(); };
         _refresh.Start();
     }
 
@@ -232,5 +459,12 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
         _raw?.Dispose();
         _raw = null;
         _refresh?.Stop();
+        // A test that was waiting for the mouse stops when the page closes.
+        if (_step != AimStep.None)
+        {
+            _step = AimStep.None;
+            _stillProgress.Visibility = Visibility.Collapsed;
+            _dpiNote.Text = _stillNote.Text = _snapNote.Text = "";
+        }
     }
 }

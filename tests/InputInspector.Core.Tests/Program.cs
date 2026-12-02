@@ -257,6 +257,47 @@ static class Tests
         Check(!AppSettings.FromJson("{}").Online, "Offline by default");
     }
 
+    // ---------- Aim Check and Picture Test ----------
+
+    public static void DpiFromAKnownDistance()
+    {
+        var r = AimCheck.Dpi(3150, 10.0);                         // 800 DPI mouse moved 10 cm = 3150 counts
+        Check(r is { } d && Math.Abs(d.Dpi - 800) < 2 && d.Nearest == 800, "800 DPI over 10 cm");
+        Check(AimCheck.Dpi(-6740, 10.7) is { Nearest: 1600 }, "moving left counts too");
+        Check(AimCheck.Dpi(50, 10) is null, "too short gives no result");
+        Check(AimCheck.Distances.Length == 3, "three distances");
+    }
+
+    public static void StillMouseSendsNothing()
+    {
+        Check(AimCheck.StillTest(0, 0) == Verdict.Clean, "no reports = clean");
+        Check(AimCheck.StillTest(2, 3) == Verdict.Suspect, "a twitch = suspect");
+        Check(AimCheck.StillTest(40, 90) == Verdict.Guilty, "drifting = guilty");
+    }
+
+    public static void AngleSnappingFindsTooStraightLines()
+    {
+        var rng = new Random(7);
+        var hand = Enumerable.Range(0, 300).Select(_ => (3, rng.Next(-1, 2))).ToList();     // wobbly hand line
+        var snapped = Enumerable.Range(0, 300).Select(_ => (3, 0)).ToList();                // perfectly level
+        Check(AimCheck.Snapping(hand) is { Verdict: Verdict.Clean }, "hand line is clean");
+        Check(AimCheck.Snapping(snapped) is { Verdict: Verdict.Suspect }, "level line is suspect");
+        Check(AimCheck.Snapping(snapped.Take(50)) is null, "short line gives no result");
+        Check(AimCheck.Snapping(Enumerable.Range(0, 300).Select(_ => (1, 5))) is null, "up-down line gives no result");
+    }
+
+    public static void PictureVerdicts()
+    {
+        Check(PictureCheck.Judge(29.7, 30, 120) == Verdict.Clean, "30 fps camera at 29.7 is clean");
+        Check(PictureCheck.Judge(15, 30, 120) == Verdict.Suspect, "half the frame rate is suspect");
+        Check(PictureCheck.Judge(30, 30, 2) == Verdict.Suspect, "black picture is suspect");
+        Check(PictureCheck.Judge(0, 30, 0) == Verdict.Guilty, "no picture is guilty");
+        Check(Math.Abs(PictureCheck.Fps(150, TimeSpan.FromSeconds(5)) - 30) < 1e-9, "fps");
+        var white = Enumerable.Repeat((byte)255, 4 * 64 * 64).ToArray();
+        Check(PictureCheck.Brightness(white) > 250, "white is bright");
+        Check(PictureCheck.Brightness(new byte[4 * 64 * 64]) < 1, "black is dark");
+    }
+
     public static void KeyIdsFromWindowsMessages()
     {
         Check(KeyboardLayout.IdFor(0x0D, 0x1C, false) == "1C", "Enter");

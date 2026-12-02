@@ -4,8 +4,12 @@ using System.Windows.Interop;
 
 namespace InputInspector.App.Native;
 
+/// <summary>One raw mouse report: movement in sensor counts, and the left button going down or up.</summary>
+public readonly record struct RawReport(TimeSpan Time, int Dx, int Dy, bool LeftDown, bool LeftUp);
+
 /// <summary>
-/// Raw mouse reports (WM_INPUT), one per report the mouse sends. Used only to count reports for the polling rate.
+/// Raw mouse reports (WM_INPUT), one per report the mouse sends: the polling rate counts them, the Aim Check reads
+/// their movement counts and the left button.
 /// Registered while the Mouse page is open; reports arrive only while the program window has focus.
 /// </summary>
 public sealed class RawMouse : IDisposable
@@ -15,6 +19,9 @@ public sealed class RawMouse : IDisposable
 
     /// <summary>A movement report arrived (time since start).</summary>
     public event Action<TimeSpan>? Moved;
+
+    /// <summary>Every relative report: movement in sensor counts, and whether the left button went down or up.</summary>
+    public event Action<RawReport>? Report;
 
     public RawMouse(HwndSource source)
     {
@@ -30,9 +37,12 @@ public sealed class RawMouse : IDisposable
         if (msg != WmInput) return IntPtr.Zero;
         uint size = (uint)Marshal.SizeOf<RawInputMouse>();
         var data = new RawInputMouse();
-        if (GetRawInputData(lParam, RidInput, ref data, ref size, (uint)Marshal.SizeOf<RawInputHeader>()) != uint.MaxValue
-            && data.Header.Type == RimTypeMouse && (data.LastX != 0 || data.LastY != 0))
-            Moved?.Invoke(_clock.Elapsed);
+        if (GetRawInputData(lParam, RidInput, ref data, ref size, (uint)Marshal.SizeOf<RawInputHeader>()) == uint.MaxValue
+            || data.Header.Type != RimTypeMouse || (data.Flags & MouseMoveAbsolute) != 0) return IntPtr.Zero; // tablets and remote desktop send absolute positions
+        var time = _clock.Elapsed;
+        if (data.LastX != 0 || data.LastY != 0) Moved?.Invoke(time);
+        var buttons = data.Buttons & 0xFFFF;
+        Report?.Invoke(new RawReport(time, data.LastX, data.LastY, (buttons & LeftDown) != 0, (buttons & LeftUp) != 0));
         return IntPtr.Zero;
     }
 
@@ -47,6 +57,8 @@ public sealed class RawMouse : IDisposable
     private const uint RidInput = 0x10000003;
     private const uint RimTypeMouse = 0;
     private const uint RidevRemove = 0x00000001;
+    private const ushort MouseMoveAbsolute = 0x0001;
+    private const uint LeftDown = 0x0001, LeftUp = 0x0002;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct RawInputDevice
