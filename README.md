@@ -14,6 +14,8 @@
 
 </div>
 
+<p align="center"><a href="https://github.com/bronzekneecap70/PixelPosse"><b>🔥 Part of the Pixel Posse</b></a>: eight free Windows helpers with pixel-art mascots. Get them all in one download.</p>
+
 > [!WARNING]
 > **This is a very early version.** Not all features have been fully tested, so please use Input Inspector at your
 > own risk and be careful. Undo buttons are a feature of the Pixel Posse programs, but do not count on them.
