@@ -256,11 +256,24 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
             pathFrame, Ui.Fact("Snapping", _snapValue), _snapNote,
             Ui.Buttons(Ui.Button("Start Line Test", StartLine)));
 
-        var columns = new UniformGrid { Columns = 3 };
-        columns.Children.Add(dpi);
-        columns.Children.Add(still);
-        columns.Children.Add(snap);
-        columns.SizeChanged += (_, e) => columns.Columns = e.NewSize.Width >= 1000 ? 3 : 1;
+        // Three columns when wide, one under the other when narrow (rows only as tall as their content).
+        var columns = new Grid();
+        var parts = new[] { dpi, still, snap };
+        foreach (var part in parts) columns.Children.Add(part);
+        void Arrange(bool wide)
+        {
+            columns.ColumnDefinitions.Clear();
+            columns.RowDefinitions.Clear();
+            for (var i = 0; i < 3; i++)
+            {
+                if (wide) columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                else columns.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                Grid.SetColumn(parts[i], wide ? i : 0);
+                Grid.SetRow(parts[i], wide ? 0 : i);
+            }
+        }
+        Arrange(false);
+        columns.SizeChanged += (_, e) => { if (e.WidthChanged) Arrange(e.NewSize.Width >= 1000); };
         var card = Ui.Card(Ui.Stack(Ui.CardTitle("Aim Check", "Three sensor tests. They read the raw counts the mouse sends, before Windows " +
                                                               "pointer speed or \"Enhance pointer precision\"."), columns));
         card.Margin = new Thickness(0, 0, 0, 16);

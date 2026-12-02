@@ -65,6 +65,7 @@ public sealed class WebcamPage(IPageHost host) : CheckPage(host)
     private Verdict _pictureVerdict;
     private Verdict _accessVerdict;
     private bool _judged;
+    private Border? _pictureCard;
     private readonly object _frameLock = new();
 
     private FrameworkElement BuildPicture()
@@ -77,8 +78,13 @@ public sealed class WebcamPage(IPageHost host) : CheckPage(host)
         _screenText.HorizontalAlignment = HorizontalAlignment.Center;
         _screenText.VerticalAlignment = VerticalAlignment.Center;
         screen.Children.Add(_image);
-        var frame = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Child = screen,
-            MaxWidth = 560, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 12) };
+        var frame = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Child = screen };
+        // A 16:9 screen, up to 560 px wide, on the left; it shrinks with a narrow window.
+        var holder = new Grid { Margin = new Thickness(0, 0, 0, 12) };
+        holder.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 560 });
+        holder.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        holder.Children.Add(frame);
+        frame.SizeChanged += (_, e) => { if (e.WidthChanged) screen.Height = Math.Round(e.NewSize.Width * 9 / 16); };
         frame.SetResourceReference(Border.BackgroundProperty, "InputBrush");
         frame.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
         var facts = Ui.Stack(
@@ -89,8 +95,9 @@ public sealed class WebcamPage(IPageHost host) : CheckPage(host)
             _pictureNote.WithMargin(0, 0, 0, 10));
         var card = Ui.Card(Ui.Stack(Ui.CardTitle("Picture Test", "Shows the live picture and measures the real frame rate for 5 seconds. " +
                                                                   "The picture is not saved or sent."),
-            _sources, frame, facts, Ui.Buttons(_startStop)));
+            _sources, holder, facts, Ui.Buttons(_startStop)));
         card.Margin = new Thickness(0, 0, 0, 16);
+        _pictureCard = card;
         return card;
     }
 
@@ -114,6 +121,10 @@ public sealed class WebcamPage(IPageHost host) : CheckPage(host)
                 _sources.Children.Add(option);
             }
         _startStop.IsEnabled = _sourceList.Count > 0;
+        // No camera: the Cameras card already says so, so the Picture Test stays hidden (no repeated text).
+        // The layout screenshots still show it.
+        if (_pictureCard is not null)
+            _pictureCard.Visibility = _sourceList.Count > 0 || Screenshots.Folder is not null ? Visibility.Visible : Visibility.Collapsed;
         if (_preview is null) _screenText.Text = _sourceList.Count > 0 ? "The camera is off. Click Start Picture Test." : "No camera to test.";
     }
 

@@ -35,10 +35,10 @@ character walk on its own when you do not touch the controller? Input Inspector 
 
 | Device | What it tests |
 |---|---|
-| 🖱️ **Mouse** | All 5 buttons (left, right, middle, back, forward), double clicks by themselves, scroll wheel, polling rate |
+| 🖱️ **Mouse** | All 5 buttons (left, right, middle, back, forward), double clicks by themselves, scroll wheel, polling rate, and the **Aim Check**: real DPI, shaky tracking and angle snapping |
 | ⌨️ **Keyboard** | Every key on an on-screen keyboard (Full Size, TKL, 75%, 65% or 60%), double presses, how many keys work at once |
 | 🎮 **Controller** | Buttons, sticks, triggers, stick drift and rumble (Xbox-type controllers) |
-| 📷 **Webcam** | Is the camera found and working, and do the Windows camera privacy switches let programs use it |
+| 📷 **Webcam** | Is the camera found and working, a live **Picture Test** with the real frame rate and picture size, and do the Windows camera privacy switches let programs use it |
 
 Your guide is **Detective Ohms**, a pixel-art robot detective from the old country, in a fur hat with a magnifier
 and a bristle mustache. He treats every faulty switch like a suspect. Expect wisdom like
@@ -69,6 +69,11 @@ sometimes sends two clicks when you click once: Input Inspector catches clicks t
 click. Roll the wheel both ways, then move the mouse in fast circles to measure the **polling rate** (how many times
 per second the mouse reports to Windows, for example 1000 Hz).
 
+The **Aim Check** reads the raw counts the sensor sends:
+- **Real DPI:** hold the left button and move the mouse 10 cm, 4 inches or the length of a bank card. You see the DPI the sensor really uses.
+- **Shaky Tracking:** let go of the mouse for 5 seconds. A good sensor sends nothing; movement means dust on the sensor or a bad surface.
+- **Angle Snapping:** draw one slow line by hand. If it comes out perfectly level, the mouse straightens your lines (a setting in the maker's app).
+
 <img src="docs/mouse.png" width="640" alt="Mouse page with the click pad and the polling rate">
 
 **⌨️ Keyboard**
@@ -87,8 +92,9 @@ Press every button and move both sticks: the dots follow your sticks and the bar
 
 **📷 Webcam**
 Input Inspector lists your cameras, shows if Windows reports a problem with one, and reads the three Windows camera
-privacy switches. **Open Camera App** shows the picture; **Open Camera Privacy Settings** opens the Windows page if a
-switch is off. Input Inspector does not open the camera itself and never changes a privacy switch.
+privacy switches. **Start Picture Test** shows the live picture and measures the real frame rate and picture size for
+5 seconds. The camera is on only until you click **Stop** or leave the page, and the picture is never saved or sent.
+**Open Camera Privacy Settings** opens the Windows page if a switch is off. Input Inspector never changes a privacy switch.
 
 <img src="docs/webcam-light.png" width="640" alt="Webcam page in the light theme">
 
