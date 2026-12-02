@@ -226,6 +226,37 @@ static class Tests
             }
     }
 
+    public static void EveryKeyboardSizeFitsWithUniqueKeys()
+    {
+        var expected = new Dictionary<KeyboardSize, int>
+        {
+            [KeyboardSize.Full] = 104, [KeyboardSize.Tkl] = 87, [KeyboardSize.Percent75] = 82,
+            [KeyboardSize.Percent65] = 67, [KeyboardSize.Percent60] = 61,
+        };
+        Check(KeyboardLayout.Maps.Count == 5, "5 sizes");
+        foreach (var map in KeyboardLayout.Maps)
+        {
+            var keys = map.Keys;
+            Check(keys.Count == expected[map.Size], $"{map.Name}: {expected[map.Size]} keys, found {keys.Count}");
+            Check(keys.Select(k => k.Id).Distinct().Count() == keys.Count, $"{map.Name}: unique ids");
+            foreach (var k in keys)
+            {
+                Check(k.X >= 0 && k.Y >= 0 && k.X + k.W <= map.Width + 1e-9 && k.Y + k.H <= map.Height + 1e-9, $"{map.Name}: {k.Label} fits");
+                Check(KeyboardLayout.Find(k.Id) is not null, $"{map.Name}: {k.Id} is a real key");
+            }
+            for (var i = 0; i < keys.Count; i++)
+                for (var j = i + 1; j < keys.Count; j++)
+                {
+                    var a = keys[i]; var b = keys[j];
+                    Check(!(a.X < b.X + b.W - 1e-9 && b.X < a.X + a.W - 1e-9 && a.Y < b.Y + b.H - 1e-9 && b.Y < a.Y + a.H - 1e-9),
+                        $"{map.Name}: {a.Label} overlaps {b.Label}");
+                }
+        }
+        Check(AppSettings.FromJson("{\"KeyboardSize\": \"Percent60\"}").KeyboardSize == KeyboardSize.Percent60, "size is saved");
+        Check(AppSettings.FromJson("{}").KeyboardSize == KeyboardSize.Full, "full size by default");
+        Check(!AppSettings.FromJson("{}").Online, "Offline by default");
+    }
+
     public static void KeyIdsFromWindowsMessages()
     {
         Check(KeyboardLayout.IdFor(0x0D, 0x1C, false) == "1C", "Enter");

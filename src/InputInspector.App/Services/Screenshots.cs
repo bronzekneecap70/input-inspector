@@ -60,6 +60,25 @@ public static class Screenshots
             }
         }
 
+        // Every keyboard size, dark, normal window.
+        Theme.Set(ThemeChoice.Dark);
+        root.Width = Sizes[0].Width;
+        root.Height = Sizes[0].Height;
+        await Task.Delay(300);
+        window.Relayout();
+        if (window.Pages.OfType<Views.KeyboardPage>().FirstOrDefault() is { } keyboard)
+        {
+            window.Open(keyboard.Name);
+            foreach (var map in InputInspector.Core.Checks.KeyboardLayout.Maps)
+            {
+                keyboard.PickSize(map.Size);
+                await Task.Delay(500);
+                Save(window, Path.Combine(folder, $"5-keyboard-{map.Name.Replace("%", "").Replace(' ', '-').ToLowerInvariant()}.png"));
+            }
+            keyboard.PickSize(InputInspector.Core.Checks.KeyboardSize.Full);
+            window.Open(window.Pages[0].Name);
+        }
+
         // Holiday costumes on the Overview page, dark, normal window.
         Theme.Set(ThemeChoice.Dark);
         root.Width = Sizes[0].Width;

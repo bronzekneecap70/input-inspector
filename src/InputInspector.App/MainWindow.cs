@@ -34,14 +34,15 @@ public sealed class MainWindow : ThemedWindow, IPageHost
     private readonly Panel _tabPanel = new StackPanel();
     private readonly Popup _menu = new() { StaysOpen = false, AllowsTransparency = true, PopupAnimation = PopupAnimation.Fade };
     private readonly Button _gear;
-    private readonly FrameworkElement _status;
+    private readonly Button _status;
     private CheckPage? _current;
     private string? _layout;
 
     public MainWindow()
     {
         Title = "Input Inspector";
-        Icon = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Assets/app.ico"));
+        // BitmapFrame keeps every size in the .ico, so Windows takes the big one for the taskbar (BitmapImage gave only the first, small one).
+        Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/app.ico"));
         MinWidth = 520;
         MinHeight = 520;
         PlaceOnPrimaryDisplay(1280, 820);
@@ -49,7 +50,9 @@ public sealed class MainWindow : ThemedWindow, IPageHost
         _pages = new List<CheckPage> { new OverviewPage(this), new MousePage(this), new KeyboardPage(this), new ControllerPage(this), new WebcamPage(this) };
         _name.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
         _gear = GearButton();
-        _status = StatusDot();
+        _status = StatusButton();
+        Network.Changed += RefreshStatus;
+        RefreshStatus();
         _menu.Child = BuildMenu();
         _menu.PlacementTarget = _gear;
 
@@ -179,15 +182,17 @@ public sealed class MainWindow : ThemedWindow, IPageHost
             _body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(230) });
             _body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             var side = new DockPanel { Margin = new Thickness(20, 22, 16, 18), LastChildFill = true };
+            // Family layout (Sensei): the name, then Online/Offline and the gear on one line, then the tabs.
             DockPanel.SetDock(_name, Dock.Top);
             side.Children.Add(_name);
-            DockPanel.SetDock(statusRow, Dock.Bottom);
+            statusRow.Margin = new Thickness(0, 12, 0, 0);
+            DockPanel.SetDock(statusRow, Dock.Top);
             side.Children.Add(statusRow);
-            _tabPanel.Margin = new Thickness(0, 26, 0, 0);
+            _tabPanel.Margin = new Thickness(0, 22, 0, 0);
             side.Children.Add(_tabPanel);
             _sidebar.Child = side;
             _body.Children.Add(_sidebar);
-            _menu.Placement = PlacementMode.Top;
+            _menu.Placement = PlacementMode.Bottom;
 
             if (layout == "wide")
             {
@@ -252,22 +257,51 @@ public sealed class MainWindow : ThemedWindow, IPageHost
         return row;
     }
 
-    /// <summary>Family item: the Online/Offline status. Input Inspector needs no internet, so it always shows Offline.</summary>
-    private static FrameworkElement StatusDot()
+    /// <summary>
+    /// Family item: the Online/Offline switch, next to the gear. Offline at first; a click asks before going online,
+    /// and a click while Online goes back Offline at once.
+    /// </summary>
+    private Button StatusButton()
     {
+        var b = new Button { Padding = new Thickness(10, 6, 12, 6), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center };
+        b.SetResourceReference(StyleProperty, "GhostButton");
+        b.Click += (_, _) =>
+        {
+            if (Network.Enabled)
+            {
+                Network.SetEnabled(false);
+                Say("Offline now. No more phone calls. Good for quiet work.");
+            }
+            else if (Network.Ask(this, "send reports and check for updates"))
+            {
+                Say("Online now. But I call nobody unless you say so, da.");
+            }
+        };
+        return b;
+    }
+
+    private void RefreshStatus()
+    {
+        var (text, brush, tip) = !Network.Enabled
+            ? ("Offline", "MutedBrush", "Offline: Input Inspector makes no connections. Click to go online (it asks first).")
+            : !Network.Connected
+                ? ("No connection", "BadBrush", "Online is on, but Windows has no internet connection. Click to go Offline.")
+                : ("Online", "OkBrush", "Online: Input Inspector may send a bug report or check for updates, only when you click. Click to go Offline.");
         var dot = new Ellipse { Width = 9, Height = 9, Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VerticalAlignment.Center };
-        dot.SetResourceReference(Shape.FillProperty, "MutedBrush");
-        var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0),
-            Background = Brushes.Transparent,
-            ToolTip = "Offline: Input Inspector works without the internet. It connects only when you send a bug report or a feature request." };
+        dot.SetResourceReference(Shape.FillProperty, brush);
+        var label = Ui.Text(text, 13, brush);
+        label.VerticalAlignment = VerticalAlignment.Center;
+        var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         row.Children.Add(dot);
-        row.Children.Add(Ui.Text("Offline", 13, "MutedBrush"));
-        return row;
+        row.Children.Add(label);
+        _status.Content = row;
+        _status.ToolTip = tip;
     }
 
     private Button GearButton()
     {
-        var gear = new Button { Content = Ui.Icon(Ui.GearGlyph, 17, "TextBrush"), Padding = new Thickness(8, 6, 8, 6), ToolTip = "Settings" };
+        var gear = new Button { Content = Ui.Icon(Ui.GearGlyph, 17, "TextBrush"), Padding = new Thickness(8, 6, 8, 6), ToolTip = "Settings", VerticalAlignment = VerticalAlignment.Center };
         gear.SetResourceReference(StyleProperty, "GhostButton");
         gear.Click += (_, _) => _menu.IsOpen = !_menu.IsOpen;
         return gear;
@@ -290,9 +324,9 @@ public sealed class MainWindow : ThemedWindow, IPageHost
         costumes.Click += (_, _) => HolidayCostume.Enabled = costumes.IsChecked == true;
         box.Children.Add(costumes);
         box.Children.Add(Divider());
-        box.Children.Add(MenuButton("Report a Bug", () => new ReportDialog(this, "report").ShowDialog()));
-        box.Children.Add(MenuButton("Request a Feature", () => new ReportDialog(this, "idea").ShowDialog()));
-        box.Children.Add(MenuButton("Check for Updates", () => new UpdateDialog(this).ShowDialog()));
+        box.Children.Add(MenuButton("Report a Bug", () => { if (Network.Ask(this, "send a bug report")) new ReportDialog(this, "report").ShowDialog(); }));
+        box.Children.Add(MenuButton("Request a Feature", () => { if (Network.Ask(this, "send a feature request")) new ReportDialog(this, "idea").ShowDialog(); }));
+        box.Children.Add(MenuButton("Check for Updates", () => { if (Network.Ask(this, "check for updates")) new UpdateDialog(this).ShowDialog(); }));
         box.Children.Add(MenuButton("Open Logs Folder", OpenLogs));
         box.Children.Add(MenuButton("About Input Inspector", () => new AboutDialog(this).ShowDialog()));
         var card = new Border { CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Padding = new Thickness(12), Margin = new Thickness(0, 6, 0, 6), Child = box };

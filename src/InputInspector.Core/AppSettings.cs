@@ -1,4 +1,5 @@
 using System.Text.Json;
+using InputInspector.Core.Checks;
 
 namespace InputInspector.Core;
 
@@ -10,6 +11,12 @@ public sealed class AppSettings
     public ThemeChoice Theme { get; set; } = ThemeChoice.Windows;
 
     public bool HolidayCostumes { get; set; } = true;
+
+    /// <summary>The keyboard picture on the Keyboard page.</summary>
+    public KeyboardSize KeyboardSize { get; set; } = KeyboardSize.Full;
+
+    /// <summary>Online switch. Off at first: the program asks before it goes online (owner rule).</summary>
+    public bool Online { get; set; }
 
     private static readonly JsonSerializerOptions Options = new()
     {

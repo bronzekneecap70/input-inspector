@@ -15,7 +15,7 @@ public sealed class KeyboardPage(IPageHost host) : CheckPage(host)
 {
     public override string Name => "Keyboard";
     public override string Glyph => Ui.KeyboardGlyph;
-    protected override string Line => "Press every key once. Keys you tested turn grey.";
+    protected override string Line => "Pick your keyboard size, then press every key once.";
     protected override string Details =>
         "Held keys light up. A key that sends two presses when you press it once (a worn switch) is counted as a double press.\n\n" +
         "\"Most keys at once\" shows how many keys the keyboard reports together. Gaming keyboards report 6 or more.\n\n" +
@@ -28,17 +28,68 @@ public sealed class KeyboardPage(IPageHost host) : CheckPage(host)
     private readonly HashSet<string> _held = new();
     private readonly HashSet<string> _tested = new();
     private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
-    private readonly TextBlock _count = Ui.Text("0 of 104", 15);
+    private readonly TextBlock _count = Ui.Text("", 15);
     private readonly TextBlock _rollover = Ui.Text("0", 15);
     private readonly ContentControl _chatterTag = new() { Content = Ui.Tag(Verdict.NotTested) };
     private readonly TextBlock _chatterNote = Ui.Muted("");
     private int _maxHeld;
     private HwndSource? _source;
 
+    private readonly ContentControl _boardHost = new();
+    private readonly Dictionary<KeyboardSize, RadioButton> _sizeButtons = new();
+
+    /// <summary>Picks a size as if the user clicked it (used by the layout screenshots).</summary>
+    public void PickSize(KeyboardSize size) => _sizeButtons[size].IsChecked = true;
+    private readonly TextBlock _sizeNote = Ui.Muted("", 13);
+    private KeyboardMap _map = KeyboardLayout.Map(AppData.Settings.KeyboardSize);
+
     protected override FrameworkElement Build()
     {
-        var board = new Canvas { Width = KeyboardLayout.Width * Unit, Height = KeyboardLayout.Height * Unit };
-        foreach (var key in KeyboardLayout.Keys)
+        // Size picker: the five most common keyboard sizes. The choice is remembered.
+        var sizes = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
+        foreach (var map in KeyboardLayout.Maps)
+        {
+            var option = new RadioButton { Content = map.Name, GroupName = "kbsize", IsChecked = map.Size == _map.Size,
+                Margin = new Thickness(0, 0, 6, 6), Padding = new Thickness(12, 6, 12, 6), ToolTip = map.Explain };
+            option.SetResourceReference(FrameworkElement.StyleProperty, "TabButton");
+            option.Checked += (_, _) => UseMap(map);
+            sizes.Children.Add(option);
+            _sizeButtons[map.Size] = option;
+        }
+        var sizeRow = Ui.WithInfo(Ui.Muted("Keyboard size", 13), "Pick the size that looks like your keyboard. Hover a size to see what it has.\n\n" +
+            "The Fn key and light keys are not shown: the keyboard handles them itself and never tells Windows, so no program can test them.");
+        sizeRow.Margin = new Thickness(0, 0, 0, 8);
+        _sizeNote.Margin = new Thickness(0, 0, 0, 14);
+        DrawBoard();
+
+        var facts = Ui.Stack(
+            Ui.Fact("Keys tested", _count),
+            Ui.Fact("Most keys at once", _rollover, "Hold down several keys together, for example W, A, S, D, Shift and Space. " +
+                                                     "If a key does not light up while others are held, the keyboard cannot report that many at once."),
+            Ui.Fact("Double presses", Ui.Stack(_chatterTag, _chatterNote.WithMargin(0, 4, 0, 0)),
+                "A double press is a second press less than 30 ms after the key was let go. People cannot type that fast, so it comes from the switch."));
+
+        Show();
+        return Ui.Card(Ui.Stack(Ui.CardTitle("Key Test"), sizeRow, sizes, _sizeNote, _boardHost, facts, Ui.Buttons(Ui.Button("Start Over", Reset))));
+    }
+
+    private void UseMap(KeyboardMap map)
+    {
+        if (map.Size == _map.Size) return;
+        _map = map;
+        AppData.Settings.KeyboardSize = map.Size;
+        AppData.Save();
+        Log.Info("keyboard", $"Size {map.Name}");
+        DrawBoard();
+        Reset();
+    }
+
+    private void DrawBoard()
+    {
+        _caps.Clear();
+        _sizeNote.Text = _map.Explain;
+        var board = new Canvas { Width = _map.Width * Unit, Height = _map.Height * Unit };
+        foreach (var key in _map.Keys)
         {
             var label = new TextBlock
             {
@@ -51,24 +102,16 @@ public sealed class KeyboardPage(IPageHost host) : CheckPage(host)
                 Width = key.W * Unit - 4, Height = key.H * Unit - 4, CornerRadius = new CornerRadius(5), BorderThickness = new Thickness(1),
                 Child = label, ToolTip = key.Label.Length == 0 ? "Space" : key.Label,
             };
-            Paint(cap, "InputBrush", "LineBrush", "TextBrush");
+            Paint(cap, _tested.Contains(key.Id) ? "DoneBrush" : "InputBrush", _tested.Contains(key.Id) ? "DoneBrush" : "LineBrush", "TextBrush");
             Canvas.SetLeft(cap, key.X * Unit + 2);
             Canvas.SetTop(cap, key.Y * Unit + 2);
             board.Children.Add(cap);
             _caps[key.Id] = cap;
         }
         // The keyboard scales to the card (crisp vector shapes), so it fits a narrow or tall window too.
-        var view = new Viewbox { Child = board, Stretch = Stretch.Uniform, MaxHeight = KeyboardLayout.Height * Unit * 1.25,
-            HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 18) };
-
-        var facts = Ui.Stack(
-            Ui.Fact("Keys tested", _count),
-            Ui.Fact("Most keys at once", _rollover, "Hold down several keys together, for example W, A, S, D, Shift and Space. " +
-                                                     "If a key does not light up while others are held, the keyboard cannot report that many at once."),
-            Ui.Fact("Double presses", Ui.Stack(_chatterTag, _chatterNote.WithMargin(0, 4, 0, 0)),
-                "A double press is a second press less than 30 ms after the key was let go. People cannot type that fast, so it comes from the switch."));
-
-        return Ui.Card(Ui.Stack(Ui.CardTitle("Key Test"), view, facts, Ui.Buttons(Ui.Button("Start Over", Reset))));
+        // Smaller keyboards are not blown up bigger than a full one: same key size for every size.
+        _boardHost.Content = new Viewbox { Child = board, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly,
+            MaxWidth = _map.Width * Unit, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 18) };
     }
 
     private static void Paint(Border cap, string background, string border, string text)
@@ -137,14 +180,14 @@ public sealed class KeyboardPage(IPageHost host) : CheckPage(host)
 
     private void Show()
     {
-        _count.Text = $"{_tested.Count} of {KeyboardLayout.Keys.Count}";
+        _count.Text = $"{_tested.Count(_caps.ContainsKey)} of {_map.Keys.Count}";
         _rollover.Text = _maxHeld.ToString();
         var verdict = _keys.Overall;
         _chatterTag.Content = Ui.Tag(verdict);
         var suspects = _keys.Suspects.Select(id => KeyboardLayout.Find(id)?.Label is { Length: > 0 } l ? l : "Space").ToList();
         _chatterNote.Text = suspects.Count == 0 ? "" : "On: " + string.Join(", ", suspects);
         Results.Keyboard = verdict;
-        if (_tested.Count == KeyboardLayout.Keys.Count && _held.Count == 0) Host.Say("Every key has alibi. Case closed, da.");
+        if (_map.Keys.All(k => _tested.Contains(k.Id)) && _held.Count == 0) Host.Say("Every key has alibi. Case closed, da.");
     }
 
     private void Reset()

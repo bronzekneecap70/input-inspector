@@ -39,6 +39,26 @@ public class Dialog : ThemedWindow
     }
 }
 
+/// <summary>A yes/no question. The safe answer (No) is the Cancel button.</summary>
+public sealed class ConfirmDialog : Dialog
+{
+    private bool _yes;
+
+    private ConfirmDialog(Window owner, string title, string text, string yes, string no) : base(owner, title, 480)
+    {
+        Body.Children.Add(Ui.Text(text, 14));
+        AddButton(no, Close).IsCancel = true;
+        AddButton(yes, () => { _yes = true; Close(); }, primary: true).IsDefault = true;
+    }
+
+    public static bool Ask(Window owner, string title, string text, string yes, string no)
+    {
+        var dialog = new ConfirmDialog(owner, title, text, yes, no);
+        dialog.ShowDialog();
+        return dialog._yes;
+    }
+}
+
 /// <summary>A short message with an OK button.</summary>
 public sealed class MessageDialog : Dialog
 {
@@ -58,8 +78,8 @@ public sealed class AboutDialog : Dialog
     {
         Body.Children.Add(Ui.Text($"Version {AppData.Version}", 15).WithMargin(0, 0, 0, 10));
         Body.Children.Add(Ui.Text("Input Inspector checks your mouse, keyboard, controller and webcam. It reads and tests only: it changes no " +
-                                  "settings, installs nothing and needs no admin rights. It connects to the internet only when you click Send " +
-                                  "on a bug report or feature request (you see the full text first) or click Check for Updates.", 14).WithMargin(0, 0, 0, 10));
+                                  "settings, installs nothing and needs no admin rights. It starts Offline. It goes online only after you say yes, " +
+                                  "and then connects only when you click Send on a bug report or feature request (you see the full text first) or click Check for Updates.", 14).WithMargin(0, 0, 0, 10));
         Body.Children.Add(Ui.WithInfo(Ui.Muted("Fonts: Special Elite (Apache License 2.0) and VT323 (SIL Open Font License 1.1)."),
             "Both fonts come from Google Fonts. The license texts are built into the program."));
         AddButton("Show Font Licenses", ShowLicenses);
