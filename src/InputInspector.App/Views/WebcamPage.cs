@@ -302,6 +302,8 @@ public sealed class WebcamPage(IPageHost host) : CheckPage(host)
             : !access.DeviceAllowed || !access.AppsAllowed || !access.DesktopAppsAllowed ? Verdict.Suspect
             : Verdict.Clean;
         _verdict.Content = Ui.Tag(verdict);
+        // One camera already shows its own tag; the card tag only adds news for a privacy block or several cameras.
+        _verdict.Visibility = cameras.Count > 1 || verdict == Verdict.Suspect ? Visibility.Visible : Visibility.Collapsed;
         _accessVerdict = verdict;
         Publish();
         if (verdict == Verdict.Suspect) Host.Say("Camera is fine. Windows keeps it locked. Is privacy switch.");
