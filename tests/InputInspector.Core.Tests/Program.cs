@@ -338,6 +338,14 @@ static class Tests
         Check(round.Theme == ThemeChoice.Light && !round.HolidayCostumes, "round trip");
     }
 
+    public static void WhatsNewVersionIsSaved()
+    {
+        Check(AppSettings.FromJson("{\"Online\": true}").LastSeenVersion is null, "settings from 1.1.0 have no seen version");
+        var round = AppSettings.FromJson(new AppSettings { LastSeenVersion = "1.1.1" }.ToJson());
+        Check(round.LastSeenVersion == "1.1.1", "seen version round trip");
+        Check(Updates.IsNewer("1.1.1", "1.1.0") && !Updates.IsNewer("1.1.0", "1.1.1"), "1.1.1 is after 1.1.0");
+    }
+
     public static void BugTextKeepsTheEndOfALongLog()
     {
         var log = string.Join("\n", Enumerable.Range(0, 2000).Select(i => $"line {i}"));

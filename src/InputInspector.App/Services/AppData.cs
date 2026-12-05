@@ -40,8 +40,12 @@ public static class AppData
         }
     }
 
+    /// <summary>True when this PC had no settings file yet: the very first start (no "What's New" then).</summary>
+    public static bool FirstStart { get; private set; }
+
     private static AppSettings Load()
     {
+        FirstStart = !File.Exists(SettingsFile);
         try { return AppSettings.FromJson(File.Exists(SettingsFile) ? File.ReadAllText(SettingsFile) : null); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return new AppSettings(); }
     }

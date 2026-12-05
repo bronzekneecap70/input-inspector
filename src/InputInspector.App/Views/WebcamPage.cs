@@ -59,6 +59,8 @@ public sealed class WebcamPage(IPageHost host) : CheckPage(host)
     private System.Windows.Threading.DispatcherTimer? _pictureTimer;
     private readonly System.Diagnostics.Stopwatch _running = new();
     private int _frames, _framesInSecond, _drawPending;
+    private long _firstFrameTicks; // when the first picture arrived (0: none yet); the frame rate counts from there
+    private bool _visible;
     private double _brightness = 255, _darkest = 255;
     private byte[] _latest = Array.Empty<byte>();
     private int _latestW, _latestH;
@@ -148,6 +150,13 @@ public sealed class WebcamPage(IPageHost host) : CheckPage(host)
         {
             await preview.StartAsync(_sourceId);
         }
+        catch (Exception ex) when (!_visible)
+        {
+            Log.Info("webcam", "Picture Test start ended after the page closed: " + ex.GetType().Name);
+            await preview.DisposeAsync();
+            _screenText.Text = "The camera is off.";
+            return;
+        }
         catch (Exception ex)
         {
             await preview.DisposeAsync();
@@ -159,7 +168,15 @@ public sealed class WebcamPage(IPageHost host) : CheckPage(host)
             Publish();
             return;
         }
+        if (!_visible)
+        {
+            // The page closed while the camera was starting: turn it off at once (the camera is on only on this page).
+            await preview.DisposeAsync();
+            _screenText.Text = "The camera is off.";
+            return;
+        }
         _preview = preview;
+        _firstFrameTicks = 0;
         _frames = _framesInSecond = 0;
         _judged = false;
         _darkest = 255;
@@ -197,7 +214,8 @@ public sealed class WebcamPage(IPageHost host) : CheckPage(host)
     /// <summary>Runs on the camera's thread: counts the picture and keeps the newest one for the screen.</summary>
     private void OnFrame(int w, int h, byte[] bgra)
     {
-        Interlocked.Increment(ref _frames);
+        // The first picture only starts the clock: a camera needs a moment to start, and that time is not its frame rate.
+        if (Interlocked.CompareExchange(ref _firstFrameTicks, Math.Max(1, _running.ElapsedTicks), 0) != 0) Interlocked.Increment(ref _frames);
         Interlocked.Increment(ref _framesInSecond);
         var b = PictureCheck.Brightness(bgra);
         _brightness = b;
@@ -238,10 +256,14 @@ public sealed class WebcamPage(IPageHost host) : CheckPage(host)
         _darkest = Math.Min(_darkest, _brightness);
         var promised = preview.PromisedFps > 0 ? $" (camera promises {preview.PromisedFps:0.#})" : "";
         _fps.Text = $"{lastSecond} per second{promised}";
-        if (_judged || _running.Elapsed < TimeSpan.FromSeconds(5)) return;
+        if (_judged) return;
+        // Measure for 5 seconds from the first picture. No picture after 10 seconds: the camera sends nothing.
+        var first = Interlocked.Read(ref _firstFrameTicks);
+        var since = first == 0 ? TimeSpan.Zero : TimeSpan.FromSeconds((_running.ElapsedTicks - first) / (double)Stopwatch.Frequency);
+        if (first == 0 ? _running.Elapsed < TimeSpan.FromSeconds(10) : since < TimeSpan.FromSeconds(5)) return;
         _judged = true;
 
-        var measured = PictureCheck.Fps(_frames, _running.Elapsed);
+        var measured = PictureCheck.Fps(Volatile.Read(ref _frames), since);
         _pictureVerdict = PictureCheck.Judge(measured, preview.PromisedFps, _brightness);
         _pictureTag.Content = Ui.Tag(_pictureVerdict);
         _pictureNote.Text = _pictureVerdict switch
@@ -260,11 +282,13 @@ public sealed class WebcamPage(IPageHost host) : CheckPage(host)
 
     public override void OnHidden()
     {
+        _visible = false;
         _ = StopAsync();
     }
 
     public override void OnShown()
     {
+        _visible = true;
         _ = RefreshAsync();
         _ = LoadSourcesAsync();
     }

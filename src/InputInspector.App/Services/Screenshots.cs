@@ -79,6 +79,17 @@ public static class Screenshots
             window.Open(window.Pages[0].Name);
         }
 
+        // The "What's New" window after an update (family rule 24), dark and light.
+        foreach (var theme in new[] { ThemeChoice.Dark, ThemeChoice.Light })
+        {
+            Theme.Set(theme);
+            var dialog = new MessageDialog(window, WhatsNew.Title, WhatsNew.Text());
+            dialog.Show();
+            await Task.Delay(600);
+            SaveDialog(dialog, Path.Combine(folder, $"6-whats-new-{Key(theme)}.png"));
+            dialog.Close();
+        }
+
         // Holiday costumes on the Overview page, dark, normal window.
         Theme.Set(ThemeChoice.Dark);
         root.Width = Sizes[0].Width;
@@ -120,6 +131,24 @@ public static class Screenshots
         var bitmap = Render(visual, size.Width, size.Height);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var file = File.Create(path);
+        encoder.Save(file);
+    }
+
+    /// <summary>A dialog's inside on its own background (the Windows frame is not part of the picture).</summary>
+    private static void SaveDialog(Window dialog, string path)
+    {
+        dialog.UpdateLayout();
+        if (dialog.Content is not FrameworkElement content || content.ActualWidth <= 0) return;
+        var size = new Rect(0, 0, content.ActualWidth, content.ActualHeight);
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawRectangle(dialog.Background, null, size);
+            dc.DrawImage(Render(content, size.Width, size.Height), size);
+        }
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(Render(visual, size.Width, size.Height)));
         using var file = File.Create(path);
         encoder.Save(file);
     }

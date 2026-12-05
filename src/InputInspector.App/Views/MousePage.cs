@@ -55,6 +55,8 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
         pad.MouseDown += OnDown;
         pad.MouseUp += OnUp;
         pad.MouseWheel += OnWheel;
+        // The pad keeps the mouse while a button is held, so a button let go outside the pad still counts as let go.
+        pad.LostMouseCapture += (_, _) => ReleaseHeld();
         pad.ContextMenuOpening += (_, e) => e.Handled = true;
 
         var clickCard = Ui.Card(Ui.Stack(
@@ -117,10 +119,14 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
 
     private static string? NameOf(MouseButton button) => ButtonList.FirstOrDefault(b => b.Button == button).Name;
 
+    private readonly HashSet<string> _held = new();
+
     private void OnDown(object sender, MouseButtonEventArgs e)
     {
         e.Handled = true;
         if (NameOf(e.ChangedButton) is not { } name) return;
+        if (sender is UIElement pad && !pad.IsMouseCaptured) pad.CaptureMouse();
+        _held.Add(name);
         var bad = _clicks.Press(name, TimeSpan.FromMilliseconds(e.Timestamp));
         if (bad) Log.Info("mouse", $"Double press on {name}");
         var (box, _, _) = _buttons[name];
@@ -133,11 +139,28 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
     {
         e.Handled = true;
         if (NameOf(e.ChangedButton) is not { } name) return;
-        _clicks.Release(name, TimeSpan.FromMilliseconds(e.Timestamp));
+        LetGo(name, TimeSpan.FromMilliseconds(e.Timestamp));
+        if (_held.Count == 0 && sender is UIElement { IsMouseCaptured: true } pad) pad.ReleaseMouseCapture();
+    }
+
+    private void LetGo(string name, TimeSpan time)
+    {
+        if (!_held.Remove(name)) return;
+        _clicks.Release(name, time);
         var (box, count, _) = _buttons[name];
         box.SetResourceReference(Border.BackgroundProperty, "CardBrush");
         foreach (var t in Texts(box)) t.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
         count.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+    }
+
+    /// <summary>
+    /// The pad lost the mouse (Alt+Tab, Windows key, a pop-up) while a button was held: Windows sends no "up" then,
+    /// so the button is let go here. Else the next press of that button would not count.
+    /// </summary>
+    private void ReleaseHeld()
+    {
+        var now = TimeSpan.FromMilliseconds(Environment.TickCount); // same clock as the mouse event times
+        foreach (var name in _held.ToList()) LetGo(name, now);
     }
 
     private static IEnumerable<TextBlock> Texts(Border box) => ((StackPanel)box.Child).Children.OfType<TextBlock>();
@@ -162,6 +185,7 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
 
     private void ResetClicks()
     {
+        ReleaseHeld();
         _clicks.Reset();
         _wheelUp = _wheelDown = 0;
         _wheel.Text = "Up 0   Down 0";
@@ -344,16 +368,32 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
                 _line.Clear();
                 _path.Points.Clear();
                 _path.Points.Add(new Point(0, 0));
+                _penX = _penY = 0;
+                _bounds = new Rect(0, 0, 0, 0);
                 break;
             case AimStep.LineDrawing:
                 if (r.Dx != 0 || r.Dy != 0)
                 {
                     _line.Add((r.Dx, r.Dy));
+                    _penX += r.Dx;
+                    _penY += r.Dy;
+                    // The picture gets a point every few counts (a fast mouse sends up to 8000 reports per second).
                     var last = _path.Points[^1];
-                    _path.Points.Add(new Point(last.X + r.Dx, last.Y + r.Dy));
-                    FitPath();
+                    if (Math.Abs(_penX - last.X) + Math.Abs(_penY - last.Y) >= 3)
+                    {
+                        var point = new Point(_penX, _penY);
+                        _path.Points.Add(point);
+                        _bounds.Union(point);
+                        _pathDirty = true;
+                    }
                 }
-                if (r.LeftUp) FinishLine();
+                if (r.LeftUp)
+                {
+                    _path.Points.Add(new Point(_penX, _penY));
+                    _bounds.Union(new Point(_penX, _penY));
+                    FitPath();
+                    FinishLine();
+                }
                 break;
         }
     }
@@ -389,11 +429,15 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
         else _snapNote.Text = "The line was too short or went up and down. Draw a longer line from left to right.";
     }
 
-    /// <summary>Scales the drawn line into the box, keeping its shape (same scale both ways).</summary>
+    private double _penX, _penY;
+    private Rect _bounds;
+    private bool _pathDirty;
+
+    /// <summary>Scales the drawn line into the box, keeping its shape (same scale both ways). Runs 10 times per second.</summary>
     private void FitPath()
     {
-        var pts = _path.Points;
-        double minX = pts.Min(p => p.X), maxX = pts.Max(p => p.X), minY = pts.Min(p => p.Y), maxY = pts.Max(p => p.Y);
+        _pathDirty = false;
+        double minX = _bounds.Left, maxX = _bounds.Right, minY = _bounds.Top, maxY = _bounds.Bottom;
         var w = Math.Max(1, _pathBox.ActualWidth - 16);
         var h = Math.Max(1, _pathBox.ActualHeight - 16);
         var scale = Math.Min(w / Math.Max(1, maxX - minX), h / Math.Max(1, maxY - minY));
@@ -405,6 +449,7 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
 
     private void AimTick()
     {
+        if (_pathDirty) FitPath();
         var elapsed = _clock.Elapsed - _stepStart;
         if (_step == AimStep.StillWait && elapsed >= TimeSpan.FromSeconds(2))
         {

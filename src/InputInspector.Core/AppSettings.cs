@@ -18,6 +18,9 @@ public sealed class AppSettings
     /// <summary>Online switch. Off at first: the program asks before it goes online (owner rule).</summary>
     public bool Online { get; set; }
 
+    /// <summary>The version that last showed its "What's New" window (null before 1.1.1).</summary>
+    public string? LastSeenVersion { get; set; }
+
     private static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,

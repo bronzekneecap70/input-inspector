@@ -26,6 +26,9 @@ public static class Cameras
                 {
                     var name = item["Name"] as string ?? "Camera";
                     var code = item["ConfigManagerErrorCode"] is uint c ? c : 0;
+                    // Code 45: a camera that was plugged in once but is not connected now. Windows keeps it in the
+                    // list; it is not a fault, so it is left out (else an old, unplugged camera shows as GUILTY).
+                    if (code == NotConnected) continue;
                     result.Add(new CameraInfo(name, Problem(code)));
                 }
             }
@@ -45,9 +48,10 @@ public static class Cameras
         28 => "No driver is installed.",
         10 => "Windows cannot start it.",
         24 => "Not connected, or not ready.",
-        45 => "Not connected now.",
         _ => $"Windows reports a problem (code {code}).",
     };
+
+    private const uint NotConnected = 45;
 
     private const string Store = @"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\webcam";
 

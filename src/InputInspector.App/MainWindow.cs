@@ -88,7 +88,7 @@ public sealed class MainWindow : ThemedWindow, IPageHost
             _ohms.Say(OhmsQuotes.ForHoliday(HolidayCostume.Current) is { Count: > 0 } h ? h[0] : OhmsQuotes.Catchphrases[0]);
             Log.Info("window", $"Open {ActualWidth:0}x{ActualHeight:0}");
             if (Screenshots.Folder is { } folder) _ = Screenshots.TakeAsync(this, folder);
-            else if (ProgramUpdate.JustUpdated) MessageDialog.Show(this, "Updated", $"Input Inspector is now version {AppData.Version}.");
+            else WhatsNew.ShowIfNew(this); // after an update: what changed (family rule 24); it also names the new version
         };
     }
 
