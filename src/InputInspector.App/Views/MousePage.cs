@@ -340,8 +340,10 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
     private static FrameworkElement Step(string number, TextBlock text)
     {
         var n = Ui.Text(number, 13, "AccentBrush");
+        n.ClearValue(TextBlock.LineHeightProperty);
         n.HorizontalAlignment = HorizontalAlignment.Center;
-        var box = new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(11), BorderThickness = new Thickness(1),
+        n.VerticalAlignment = VerticalAlignment.Center;
+        var box = new Border { Width = 24, Height = 24, CornerRadius = new CornerRadius(11), BorderThickness = new Thickness(1),
             Child = n, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Top };
         box.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
         var grid = new Grid { Margin = new Thickness(0, 0, 0, 8) };

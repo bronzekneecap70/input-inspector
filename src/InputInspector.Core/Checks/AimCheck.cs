@@ -14,7 +14,7 @@ public static class AimCheck
     {
         ("10 cm on a ruler", 10.0),
         ("4 inches on a ruler", 10.16),
-        ("The long side of a bank card (8.56 cm)", 8.56),
+        ("Bank card (8.56 cm)", 8.56),
     };
 
     /// <summary>A DPI test needs at least this many counts, else the move was too short to measure.</summary>
