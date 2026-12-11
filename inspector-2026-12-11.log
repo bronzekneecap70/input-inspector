@@ -1,0 +1,69 @@
+15:31:14.153 INFO  [app] Start, version 1.1.2, Microsoft Windows NT 10.0.26100.0
+15:31:14.716 INFO  [window] Layout narrow
+15:31:14.880 INFO  [page] Overview
+15:31:14.883 INFO  [window] Open 942x662
+15:31:14.886 INFO  [screenshots] Start
+15:31:14.894 INFO  [theme] Dark
+15:31:15.209 INFO  [window] Layout wide
+15:31:16.208 INFO  [page] Mouse
+15:31:17.190 INFO  [page] Keyboard
+15:31:18.165 INFO  [page] Controller
+15:31:19.371 INFO  [page] Webcam
+15:31:19.372 INFO  [webcam] 0 found, 0 with a problem, device on, apps on, desktop on
+15:31:20.330 INFO  [page] Overview
+15:31:22.235 INFO  [page] Mouse
+15:31:23.241 INFO  [page] Keyboard
+15:31:24.250 INFO  [page] Controller
+15:31:25.273 INFO  [page] Webcam
+15:31:25.291 INFO  [webcam] 0 found, 0 with a problem, device on, apps on, desktop on
+15:31:26.287 INFO  [page] Overview
+15:31:27.223 INFO  [window] Layout tall
+15:31:28.222 INFO  [page] Mouse
+15:31:29.233 INFO  [page] Keyboard
+15:31:30.244 INFO  [page] Controller
+15:31:31.256 INFO  [page] Webcam
+15:31:31.289 INFO  [webcam] 0 found, 0 with a problem, device on, apps on, desktop on
+15:31:32.267 INFO  [page] Overview
+15:31:32.891 INFO  [theme] Light
+15:31:33.197 INFO  [window] Layout wide
+15:31:34.155 INFO  [page] Mouse
+15:31:35.113 INFO  [page] Keyboard
+15:31:36.074 INFO  [page] Controller
+15:31:37.033 INFO  [page] Webcam
+15:31:37.066 INFO  [webcam] 0 found, 0 with a problem, device on, apps on, desktop on
+15:31:37.990 INFO  [page] Overview
+15:31:39.884 INFO  [page] Mouse
+15:31:40.888 INFO  [page] Keyboard
+15:31:41.891 INFO  [page] Controller
+15:31:42.895 INFO  [page] Webcam
+15:31:42.928 INFO  [webcam] 0 found, 0 with a problem, device on, apps on, desktop on
+15:31:43.908 INFO  [page] Overview
+15:31:44.842 INFO  [window] Layout tall
+15:31:45.839 INFO  [page] Mouse
+15:31:46.846 INFO  [page] Keyboard
+15:31:47.850 INFO  [page] Controller
+15:31:48.852 INFO  [page] Webcam
+15:31:48.886 INFO  [webcam] 0 found, 0 with a problem, device on, apps on, desktop on
+15:31:49.852 INFO  [page] Overview
+15:31:50.478 INFO  [theme] Dark
+15:31:50.786 INFO  [window] Layout wide
+15:31:50.788 INFO  [page] Keyboard
+15:31:51.352 INFO  [keyboard] Size TKL
+15:31:51.916 INFO  [keyboard] Size 75%
+15:31:52.481 INFO  [keyboard] Size 65%
+15:31:53.041 INFO  [keyboard] Size 60%
+15:31:53.604 INFO  [keyboard] Size Full Size
+15:31:53.610 INFO  [page] Overview
+15:31:53.610 INFO  [theme] Dark
+15:31:54.278 INFO  [theme] Light
+15:31:54.921 INFO  [theme] Dark
+15:31:55.227 INFO  [holiday] Costume: Halloween
+15:31:55.986 INFO  [holiday] Costume: Christmas
+15:31:56.741 INFO  [holiday] Costume: NewYear
+15:31:57.498 INFO  [holiday] Costume: Valentine
+15:31:58.252 INFO  [holiday] Costume: StPatrick
+15:31:59.011 INFO  [holiday] Costume: Easter
+15:31:59.765 INFO  [holiday] Costume: July4
+15:32:00.518 INFO  [holiday] Costume: Thanksgiving
+15:32:01.283 INFO  [screenshots] Done
+15:32:01.299 INFO  [app] Close, code 0
