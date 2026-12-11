@@ -30,6 +30,21 @@ public static class AimCheck
         return (dpi, nearest);
     }
 
+    /// <summary>A move whose path is this much longer than the straight line from start to end was not straight.</summary>
+    public const double StraightLimit = 1.12;
+
+    /// <summary>Runs that differ by more than this (percent of the average) are not steady enough to trust.</summary>
+    public const double SteadySpread = 5.0;
+
+    /// <summary>The average of the measured runs, the nearest common DPI, and how far apart the runs are (percent).</summary>
+    public static (double Average, int Nearest, double SpreadPercent)? Average(IReadOnlyList<double> runs)
+    {
+        if (runs.Count == 0) return null;
+        var average = runs.Average();
+        var spread = average <= 0 ? 0 : (runs.Max() - runs.Min()) / average * 100;
+        return (average, CommonDpi.OrderBy(d => Math.Abs(d - average)).First(), spread);
+    }
+
     /// <summary>
     /// Shaky tracking: movement reports while nobody touches the mouse. A good sensor on a mouse pad sends nothing.
     /// One short twitch can be a desk bump (suspect); more is sensor noise or a dirty sensor (guilty).
@@ -63,6 +78,66 @@ public static class AimCheck
         var ratio = (double)upDown / sideways;
         if (ratio > 1) return null; // the line went up or down, not sideways
         return (ratio < SnapRatio ? Verdict.Suspect : Verdict.Clean, ratio);
+    }
+}
+
+/// <summary>Why a DPI run gave no number.</summary>
+public enum DpiProblem { None, TooShort, NotStraight }
+
+/// <summary>One DPI run: the counts per inch, the nearest common value, or the problem that stopped it.</summary>
+public readonly record struct DpiRun(double Dpi, int Nearest, long Counts, DpiProblem Problem);
+
+/// <summary>
+/// Adds up the raw counts of one DPI run. Each mouse (raw input device) is kept apart, so a touchpad or a second
+/// mouse on the desk does not add to the result: the run uses the device that moved the most.
+/// </summary>
+public sealed class DpiTracker
+{
+    /// <summary>The path length is measured in steps of this many counts, so one-count jitter does not make it longer.</summary>
+    private const int SampleCounts = 40;
+
+    private sealed class Track
+    {
+        public long X, Y, SampleX, SampleY;
+        public double Path;
+    }
+
+    private readonly Dictionary<nint, Track> _tracks = new();
+
+    public void Add(nint device, int dx, int dy)
+    {
+        if (dx == 0 && dy == 0) return;
+        if (!_tracks.TryGetValue(device, out var t)) _tracks[device] = t = new Track();
+        t.X += dx;
+        t.Y += dy;
+        if (Math.Abs(t.X - t.SampleX) + Math.Abs(t.Y - t.SampleY) >= SampleCounts) Sample(t);
+    }
+
+    private static void Sample(Track t)
+    {
+        t.Path += Math.Sqrt(Sq(t.X - t.SampleX) + Sq(t.Y - t.SampleY));
+        t.SampleX = t.X;
+        t.SampleY = t.Y;
+    }
+
+    private static double Sq(long v) => (double)v * v;
+
+    private Track? Main => _tracks.Values.OrderByDescending(t => Sq(t.X) + Sq(t.Y)).FirstOrDefault();
+
+    /// <summary>The straight-line counts so far (live display while the user moves).</summary>
+    public long Counts => Main is { } t ? (long)Math.Round(Math.Sqrt(Sq(t.X) + Sq(t.Y))) : 0;
+
+    public void Clear() => _tracks.Clear();
+
+    /// <summary>The result for a move over a known distance in centimeters.</summary>
+    public DpiRun Finish(double cm)
+    {
+        if (Main is not { } t) return new DpiRun(0, 0, 0, DpiProblem.TooShort);
+        Sample(t);
+        var counts = Counts;
+        if (AimCheck.Dpi((int)Math.Min(counts, int.MaxValue), cm) is not { } r) return new DpiRun(0, 0, counts, DpiProblem.TooShort);
+        if (t.Path > counts * AimCheck.StraightLimit) return new DpiRun(r.Dpi, r.Nearest, counts, DpiProblem.NotStraight);
+        return new DpiRun(r.Dpi, r.Nearest, counts, DpiProblem.None);
     }
 }
 

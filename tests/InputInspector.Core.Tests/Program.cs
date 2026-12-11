@@ -268,6 +268,34 @@ static class Tests
         Check(AimCheck.Distances.Length == 3, "three distances");
     }
 
+    public static void DpiTrackerUsesTheMouseThatMovedAndChecksTheLine()
+    {
+        var t = new DpiTracker();
+        for (var i = 0; i < 1575; i++) t.Add(1, 4, i % 50 == 0 ? 1 : 0); // 1600 DPI mouse, 10 cm, a little wobble
+        for (var i = 0; i < 30; i++) t.Add(2, 1, 1);                       // touchpad noise from another device
+        var run = t.Finish(10.0);
+        Check(run.Problem == DpiProblem.None && run.Nearest == 1600 && Math.Abs(run.Dpi - 1600) < 5, $"1600 DPI run, got {run.Dpi:0} {run.Problem}");
+
+        var zigzag = new DpiTracker();
+        for (var i = 0; i < 200; i++) zigzag.Add(1, 10, i / 10 % 2 == 0 ? 8 : -8); // 2000 counts right, big up-down swings
+        Check(zigzag.Finish(10.0).Problem == DpiProblem.NotStraight, "zigzag move is not straight");
+
+        var back = new DpiTracker();
+        for (var i = 0; i < 100; i++) back.Add(1, 20, 0);
+        for (var i = 0; i < 95; i++) back.Add(1, -20, 0);                 // slid there and most of the way back
+        Check(back.Finish(10.0).Problem != DpiProblem.None, "there and back is not a run");
+
+        Check(new DpiTracker().Finish(10.0).Problem == DpiProblem.TooShort, "no move is too short");
+    }
+
+    public static void DpiAverageShowsTheSpread()
+    {
+        var a = AimCheck.Average(new[] { 1590.0, 1600, 1610 });
+        Check(a is { Nearest: 1600 } x && Math.Abs(x.Average - 1600) < 0.1 && x.SpreadPercent < AimCheck.SteadySpread, "steady runs");
+        Check(AimCheck.Average(new[] { 1400.0, 1600 }) is { SpreadPercent: > AimCheck.SteadySpread }, "runs far apart");
+        Check(AimCheck.Average(Array.Empty<double>()) is null, "no runs, no average");
+    }
+
     public static void StillMouseSendsNothing()
     {
         Check(AimCheck.StillTest(0, 0) == Verdict.Clean, "no reports = clean");

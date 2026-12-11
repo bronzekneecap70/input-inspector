@@ -226,16 +226,31 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
 
     // ---------- Aim Check ----------
 
-    private enum AimStep { None, DpiReady, DpiMoving, StillWait, StillMeasure, LineReady, LineDrawing }
+    private enum AimStep { None, DpiMoving, StillWait, StillMeasure, LineReady, LineDrawing }
 
     private AimStep _step;
-    private int _sumX, _sumY, _stillReports, _stillCounts;
-    private double _distanceCm = AimCheck.Distances[0].Cm;
+    private int _stillReports, _stillCounts;
+    private int _distance;
+    private readonly DpiTracker _dpiRun = new();
+    private readonly List<double> _dpiRuns = new();
     private TimeSpan _stepStart;
     private Verdict _stillVerdict;
     private readonly List<(int Dx, int Dy)> _line = new();
     private readonly TextBlock _dpiNote = Ui.Muted("");
     private readonly TextBlock _dpiValue = Ui.Text("–", 15);
+    private readonly TextBlock _dpiRunsText = Ui.Text("–", 14);
+    private readonly TextBlock _markStart = Ui.Text("", 14), _markEnd = Ui.Text("", 14);
+    private readonly TextBlock _stripText = Ui.Text("", 14), _stripEnd = Ui.Muted("", 13);
+    private Border? _strip;
+
+    /// <summary>For each distance: where the mouse starts, and where it stops (step 1 and step 3 on the card).</summary>
+    private static readonly (string Start, string End, string Mark)[] Marks =
+    {
+        ("Lay a ruler on the desk. Put the left edge of the mouse at 0.", "Slide the mouse right until that edge is at 10 cm. Let go.", "10 cm"),
+        ("Lay a ruler on the desk. Put the left edge of the mouse at 0.", "Slide the mouse right until that edge is at 4 inches. Let go.", "4 in"),
+        ("Lay a bank card on the desk, long side toward you. Put the left edge of the mouse at the card's left end.",
+         "Slide the mouse right until that edge is at the card's right end. Let go.", "card end"),
+    };
     private readonly TextBlock _stillNote = Ui.Muted("");
     private readonly ContentControl _stillTag = new() { Content = Ui.Tag(Verdict.NotTested) };
     private readonly ProgressBar _stillProgress = new() { Height = 6, Maximum = 1, Margin = new Thickness(0, 6, 0, 8), Visibility = Visibility.Collapsed };
@@ -246,21 +261,28 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
 
     private FrameworkElement BuildAim()
     {
-        var distances = new WrapPanel { Margin = new Thickness(0, 4, 0, 2) };
-        foreach (var (name, cm) in AimCheck.Distances)
+        var distances = new WrapPanel { Margin = new Thickness(0, 4, 0, 6) };
+        for (var i = 0; i < AimCheck.Distances.Length; i++)
         {
-            var option = new RadioButton { Content = name, GroupName = "aimdistance", IsChecked = cm == _distanceCm,
+            var index = i;
+            var option = new RadioButton { Content = AimCheck.Distances[i].Name, GroupName = "aimdistance", IsChecked = i == _distance,
                 Margin = new Thickness(0, 0, 6, 6), Padding = new Thickness(12, 6, 12, 6) };
             option.SetResourceReference(FrameworkElement.StyleProperty, "TabButton");
-            option.Checked += (_, _) => _distanceCm = cm;
+            option.Checked += (_, _) => { _distance = index; ShowMarks(); };
             distances.Children.Add(option);
         }
+        ShowMarks();
         var dpi = Section("Real DPI",
-            "How many counts the sensor sends per inch, measured on your desk. Windows pointer speed does not change it. " +
-            "If the number is far from what the mouse box or the maker's app says, the setting did not stick or the sensor is wrong.",
-            Ui.Muted("Pick what you measure with:", 13), distances,
-            Ui.Fact("Measured", _dpiValue), _dpiNote,
-            Ui.Buttons(Ui.Button("Measure DPI", StartDpi)));
+            "How many counts the sensor sends per inch, measured on your desk. If the number is far from what the mouse box " +
+            "or the maker's app says, the DPI setting did not stick or the sensor is off.\n\n" +
+            "Tips: watch the edge of the mouse on the ruler, not the pointer on the screen. The pointer can go anywhere, " +
+            "also off the window. Keep the mouse flat on the desk and slide in a straight line. Windows pointer speed and " +
+            "\"Enhance pointer precision\" do not change the result. Only the mouse that moves the most counts, so a touchpad does not get in the way.",
+            Ui.Muted("Measure with:", 13), distances,
+            Step("1", _markStart), Step("2", Ui.Text("Press and hold the left button on the strip below.", 14)), Step("3", _markEnd),
+            BuildStrip(),
+            Ui.Fact("Measured", _dpiValue), Ui.Fact("Runs", _dpiRunsText), _dpiNote,
+            Ui.Buttons(Ui.Button("Start Over", ClearDpi)));
 
         var still = Section("Shaky Tracking",
             "A good sensor on a mouse pad sends nothing when nobody touches it. Movement then comes from dust or a hair on the " +
@@ -314,12 +336,92 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
         return Ui.Stack(all).WithMargin(0, 0, 20, 12);
     }
 
-    private void StartDpi()
+    /// <summary>A numbered step: a small number box and one short line.</summary>
+    private static FrameworkElement Step(string number, TextBlock text)
     {
-        _step = AimStep.DpiReady;
-        _dpiValue.Text = "–";
-        _dpiNote.Text = "Put the mouse at the start mark. Press and hold the left button, move the mouse straight to the end mark, then let go.";
-        Host.Say("Measure twice, accuse once.");
+        var n = Ui.Text(number, 13, "AccentBrush");
+        n.HorizontalAlignment = HorizontalAlignment.Center;
+        var box = new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(11), BorderThickness = new Thickness(1),
+            Child = n, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Top };
+        box.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
+        var grid = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition());
+        Grid.SetColumn(text, 1);
+        grid.Children.Add(box);
+        grid.Children.Add(text);
+        return grid;
+    }
+
+    /// <summary>
+    /// The strip where a run starts: press and hold the left button on it, slide, let go. It keeps the mouse while the
+    /// button is held, so letting go anywhere ends the run and clicks nothing else on the page.
+    /// </summary>
+    private Border BuildStrip()
+    {
+        var start = Ui.Muted("0", 13);
+        start.VerticalAlignment = VerticalAlignment.Center;
+        _stripText.TextAlignment = TextAlignment.Center;
+        _stripText.VerticalAlignment = _stripEnd.VerticalAlignment = VerticalAlignment.Center;
+        _stripText.Margin = new Thickness(10, 0, 10, 0);
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition());
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Grid.SetColumn(_stripText, 1);
+        Grid.SetColumn(_stripEnd, 2);
+        grid.Children.Add(start);
+        grid.Children.Add(_stripText);
+        grid.Children.Add(_stripEnd);
+        var strip = new Border { MinHeight = 56, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(2), Padding = new Thickness(12, 8, 12, 8),
+            Child = grid, Margin = new Thickness(0, 2, 0, 12), Cursor = Cursors.SizeWE, Focusable = true };
+        strip.SetResourceReference(Border.BackgroundProperty, "InputBrush");
+        strip.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
+        strip.MouseLeftButtonDown += (_, e) =>
+        {
+            e.Handled = true;
+            StartDpiRun();
+            if (_step == AimStep.DpiMoving) strip.CaptureMouse();
+        };
+        strip.MouseLeftButtonUp += (_, e) =>
+        {
+            e.Handled = true;
+            if (_step == AimStep.DpiMoving) FinishDpi();
+            else if (strip.IsMouseCaptured) strip.ReleaseMouseCapture();
+        };
+        strip.LostMouseCapture += (_, _) => { if (_step == AimStep.DpiMoving) FinishDpi(); };
+        strip.ContextMenuOpening += (_, e) => e.Handled = true;
+        ShowStripReady();
+        _strip = strip;
+        return strip;
+    }
+
+    private void ShowMarks()
+    {
+        var (start, end, mark) = Marks[_distance];
+        _markStart.Text = start;
+        _markEnd.Text = end;
+        _stripEnd.Text = mark;
+    }
+
+    private void ShowStripReady() => _stripText.Text = "Press and hold here, then slide right ▸";
+
+    private void StartDpiRun()
+    {
+        if (_step != AimStep.None) return; // another test is running, or this run started already
+        _dpiRun.Clear();
+        _step = AimStep.DpiMoving;
+        _stripText.Text = $"Sliding... let go at {Marks[_distance].Mark}.";
+        _dpiNote.Text = "";
+        if (_dpiRuns.Count == 0) Host.Say("Measure twice, accuse once.");
+    }
+
+    private void ClearDpi()
+    {
+        _dpiRuns.Clear();
+        _dpiValue.Text = _dpiRunsText.Text = "–";
+        _dpiValue.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+        _dpiNote.Text = "";
     }
 
     private void StartStill()
@@ -349,14 +451,12 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
     {
         switch (_step)
         {
-            case AimStep.DpiReady when r.LeftDown:
-                _sumX = _sumY = 0;
-                _step = AimStep.DpiMoving;
-                _dpiNote.Text = "Moving... let go at the end mark.";
+            // The run starts on the raw button report (before the window hears of the click), so no count is lost.
+            case AimStep.None when r.LeftDown && _strip is { IsMouseOver: true }:
+                StartDpiRun();
                 break;
             case AimStep.DpiMoving:
-                _sumX += r.Dx;
-                _sumY += r.Dy;
+                _dpiRun.Add(r.Device, r.Dx, r.Dy);
                 if (r.LeftUp) FinishDpi();
                 break;
             case AimStep.StillMeasure when r.Dx != 0 || r.Dy != 0:
@@ -398,18 +498,39 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
         }
     }
 
+    /// <summary>Most runs kept for the average. Older runs drop off.</summary>
+    private const int MaxRuns = 5;
+
     private void FinishDpi()
     {
         _step = AimStep.None;
-        var counts = (int)Math.Round(Math.Sqrt((double)_sumX * _sumX + (double)_sumY * _sumY));
-        if (AimCheck.Dpi(counts, _distanceCm) is { } result)
+        if (_strip is { IsMouseCaptured: true }) _strip.ReleaseMouseCapture();
+        ShowStripReady();
+        var run = _dpiRun.Finish(AimCheck.Distances[_distance].Cm);
+        Log.Info("mouse", $"DPI run {run.Counts} counts over {AimCheck.Distances[_distance].Cm} cm: {run.Problem} {run.Dpi:0}");
+        if (run.Problem == DpiProblem.TooShort)
         {
-            _dpiValue.Text = $"{result.Dpi:0} DPI (about {result.Nearest})";
-            _dpiNote.Text = "Measure 2 or 3 times: small differences come from where you start and stop.";
-            Log.Info("mouse", $"DPI measured {result.Dpi:0}");
-            Host.Say($"{result.Nearest} DPI. Sensor tells truth, I think.");
+            _dpiNote.Text = $"The move was too short. Slide the whole way to {Marks[_distance].Mark} before you let go.";
+            return;
         }
-        else _dpiNote.Text = "The move was too short. Click Measure DPI and move the whole distance.";
+        if (run.Problem == DpiProblem.NotStraight)
+        {
+            _dpiNote.Text = "The mouse went up and down too much. Slide it in a straight line along the ruler and try again.";
+            return;
+        }
+        _dpiRuns.Add(run.Dpi);
+        if (_dpiRuns.Count > MaxRuns) _dpiRuns.RemoveAt(0);
+        if (AimCheck.Average(_dpiRuns) is not { } avg) return;
+        _dpiValue.Text = $"{avg.Average:N0} DPI (about {avg.Nearest})";
+        _dpiRunsText.Text = string.Join("  ·  ", _dpiRuns.Select(d => d.ToString("N0")));
+        var steady = avg.SpreadPercent <= AimCheck.SteadySpread;
+        _dpiValue.SetResourceReference(TextBlock.ForegroundProperty, _dpiRuns.Count >= 2 && !steady ? "WarnBrush" : "TextBrush");
+        _dpiNote.Text = _dpiRuns.Count < 3
+            ? $"Good. Slide {3 - _dpiRuns.Count} more time{(_dpiRuns.Count == 2 ? "" : "s")}: the average of 3 runs is more exact."
+            : steady
+                ? "Steady result. If it is far from the DPI in the maker's app, the setting did not stick."
+                : "The runs are far apart. Check that the mouse starts at 0 and stops on the end mark each time.";
+        if (_dpiRuns.Count == 3) Host.Say(steady ? $"{avg.Nearest} DPI. Sensor tells truth, I think." : "Stories do not match. Measure again, da.");
     }
 
     private void FinishLine()
@@ -450,6 +571,7 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
     private void AimTick()
     {
         if (_pathDirty) FitPath();
+        if (_step == AimStep.DpiMoving) _stripText.Text = $"Sliding... {_dpiRun.Counts:N0} counts. Let go at {Marks[_distance].Mark}.";
         var elapsed = _clock.Elapsed - _stepStart;
         if (_step == AimStep.StillWait && elapsed >= TimeSpan.FromSeconds(2))
         {
@@ -523,6 +645,8 @@ public sealed class MousePage(IPageHost host) : CheckPage(host)
             _step = AimStep.None;
             _stillProgress.Visibility = Visibility.Collapsed;
             _dpiNote.Text = _stillNote.Text = _snapNote.Text = "";
+            if (_strip is { IsMouseCaptured: true }) _strip.ReleaseMouseCapture();
+            ShowStripReady();
         }
     }
 }

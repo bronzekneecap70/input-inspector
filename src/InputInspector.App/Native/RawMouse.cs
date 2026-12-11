@@ -4,8 +4,11 @@ using System.Windows.Interop;
 
 namespace InputInspector.App.Native;
 
-/// <summary>One raw mouse report: movement in sensor counts, and the left button going down or up.</summary>
-public readonly record struct RawReport(TimeSpan Time, int Dx, int Dy, bool LeftDown, bool LeftUp);
+/// <summary>
+/// One raw mouse report: which mouse sent it (a touchpad and a second mouse are other devices), movement in sensor
+/// counts, and the left button going down or up.
+/// </summary>
+public readonly record struct RawReport(TimeSpan Time, nint Device, int Dx, int Dy, bool LeftDown, bool LeftUp);
 
 /// <summary>
 /// Raw mouse reports (WM_INPUT), one per report the mouse sends: the polling rate counts them, the Aim Check reads
@@ -42,7 +45,7 @@ public sealed class RawMouse : IDisposable
         var time = _clock.Elapsed;
         if (data.LastX != 0 || data.LastY != 0) Moved?.Invoke(time);
         var buttons = data.Buttons & 0xFFFF;
-        Report?.Invoke(new RawReport(time, data.LastX, data.LastY, (buttons & LeftDown) != 0, (buttons & LeftUp) != 0));
+        Report?.Invoke(new RawReport(time, data.Header.Device, data.LastX, data.LastY, (buttons & LeftDown) != 0, (buttons & LeftUp) != 0));
         return IntPtr.Zero;
     }
 

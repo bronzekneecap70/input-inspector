@@ -12,6 +12,12 @@ public static class WhatsNew
     /// <summary>The notes for each version, newest first. One short line per change, in plain words.</summary>
     private static readonly (string Version, string[] Lines)[] Notes =
     {
+        ("1.1.2", new[]
+        {
+            "Real DPI: clear steps show where to put the mouse and where to stop. Start on the new strip: press, slide, let go.",
+            "Real DPI: more exact. Only the mouse you slide counts (not a touchpad), and a crooked slide is asked again.",
+            "Real DPI: up to 5 runs are kept and averaged, and you see when they do not match.",
+        }),
         ("1.1.1", new[]
         {
             "Picture Test: the frame rate now counts from the first picture. A camera that needs a moment to start is no longer marked SUSPECT.",
