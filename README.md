@@ -186,7 +186,7 @@ dotnet run --project tests/InputInspector.Core.Tests
 dotnet publish src/InputInspector.App -c Release -o out
 ```
 
-C# / .NET 8 WPF, one self-contained `win-x64` file. `assets/make_art.py` draws Detective Ohms, his holiday costumes and the icon.
+C# / .NET 10 WPF, one self-contained `win-x64` file. `assets/make_art.py` draws Detective Ohms, his holiday costumes and the icon.
 
 **Credits:** Fonts [Special Elite](https://fonts.google.com/specimen/Special+Elite) (Apache License 2.0) and
 [VT323](https://fonts.google.com/specimen/VT323) (SIL Open Font License 1.1), downloaded at build time; the license
