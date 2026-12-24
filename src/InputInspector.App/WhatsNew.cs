@@ -12,6 +12,10 @@ public static class WhatsNew
     /// <summary>The notes for each version, newest first. One short line per change, in plain words.</summary>
     private static readonly (string Version, string[] Lines)[] Notes =
     {
+        ("1.1.3", new[]
+        {
+            "Now built on .NET 10, Microsoft's current long-term version, so it gets Windows security fixes again (support for .NET 8 ended in November 2026).",
+        }),
         ("1.1.2", new[]
         {
             "Real DPI: clear steps show where to put the mouse and where to stop. Start on the new strip: press, slide, let go.",
