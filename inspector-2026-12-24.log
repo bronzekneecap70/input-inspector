@@ -1,0 +1,70 @@
+19:54:26.862 INFO  [app] Start, version 1.1.3, Microsoft Windows NT 10.0.26100.0
+19:54:26.889 INFO  [holiday] Costume: Christmas
+19:54:27.313 INFO  [window] Layout narrow
+19:54:27.480 INFO  [page] Overview
+19:54:27.482 INFO  [window] Open 942x662
+19:54:27.486 INFO  [screenshots] Start
+19:54:27.491 INFO  [theme] Dark
+19:54:27.814 INFO  [window] Layout wide
+19:54:28.819 INFO  [page] Mouse
+19:54:29.827 INFO  [page] Keyboard
+19:54:30.813 INFO  [page] Controller
+19:54:31.943 INFO  [page] Webcam
+19:54:31.944 INFO  [webcam] 0 found, 0 with a problem, device on, apps on, desktop on
+19:54:32.912 INFO  [page] Overview
+19:54:34.841 INFO  [page] Mouse
+19:54:35.859 INFO  [page] Keyboard
+19:54:36.885 INFO  [page] Controller
+19:54:37.920 INFO  [page] Webcam
+19:54:37.944 INFO  [webcam] 0 found, 0 with a problem, device on, apps on, desktop on
+19:54:38.931 INFO  [page] Overview
+19:54:39.870 INFO  [window] Layout tall
+19:54:40.877 INFO  [page] Mouse
+19:54:41.905 INFO  [page] Keyboard
+19:54:42.922 INFO  [page] Controller
+19:54:43.938 INFO  [page] Webcam
+19:54:43.977 INFO  [webcam] 0 found, 0 with a problem, device on, apps on, desktop on
+19:54:44.949 INFO  [page] Overview
+19:54:45.584 INFO  [theme] Light
+19:54:45.891 INFO  [window] Layout wide
+19:54:46.853 INFO  [page] Mouse
+19:54:47.816 INFO  [page] Keyboard
+19:54:48.787 INFO  [page] Controller
+19:54:49.750 INFO  [page] Webcam
+19:54:49.790 INFO  [webcam] 0 found, 0 with a problem, device on, apps on, desktop on
+19:54:50.713 INFO  [page] Overview
+19:54:52.629 INFO  [page] Mouse
+19:54:53.653 INFO  [page] Keyboard
+19:54:54.668 INFO  [page] Controller
+19:54:55.679 INFO  [page] Webcam
+19:54:55.720 INFO  [webcam] 0 found, 0 with a problem, device on, apps on, desktop on
+19:54:56.687 INFO  [page] Overview
+19:54:57.631 INFO  [window] Layout tall
+19:54:58.638 INFO  [page] Mouse
+19:54:59.655 INFO  [page] Keyboard
+19:55:00.671 INFO  [page] Controller
+19:55:01.681 INFO  [page] Webcam
+19:55:01.723 INFO  [webcam] 0 found, 0 with a problem, device on, apps on, desktop on
+19:55:02.691 INFO  [page] Overview
+19:55:03.330 INFO  [theme] Dark
+19:55:03.639 INFO  [window] Layout wide
+19:55:03.641 INFO  [page] Keyboard
+19:55:04.208 INFO  [keyboard] Size TKL
+19:55:04.775 INFO  [keyboard] Size 75%
+19:55:05.344 INFO  [keyboard] Size 65%
+19:55:05.909 INFO  [keyboard] Size 60%
+19:55:06.474 INFO  [keyboard] Size Full Size
+19:55:06.479 INFO  [page] Overview
+19:55:06.480 INFO  [theme] Dark
+19:55:07.144 INFO  [theme] Light
+19:55:07.791 INFO  [theme] Dark
+19:55:08.095 INFO  [holiday] Costume: Halloween
+19:55:08.855 INFO  [holiday] Costume: Christmas
+19:55:09.612 INFO  [holiday] Costume: NewYear
+19:55:10.372 INFO  [holiday] Costume: Valentine
+19:55:11.129 INFO  [holiday] Costume: StPatrick
+19:55:11.900 INFO  [holiday] Costume: Easter
+19:55:12.659 INFO  [holiday] Costume: July4
+19:55:13.418 INFO  [holiday] Costume: Thanksgiving
+19:55:14.176 INFO  [screenshots] Done
+19:55:14.192 INFO  [app] Close, code 0
